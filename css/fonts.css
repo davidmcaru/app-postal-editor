@@ -1,0 +1,218 @@
+/* ── POSTAL — El resto de tipografías. Los archivos están en `public/fonts/`, con la licencia de cada familia.
+   Las caras que hay aquí y en `fonts-default.css` deben estar también en el registro
+   (`components/features/fonts/font-registry.ts`), que es de donde las toma la exportación: si una está en
+   pantalla y no en el registro, el JPG sale con otra letra. ── */
+
+/* Yuji Syuku */
+@font-face {
+    font-family: 'Yuji Syuku';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/YujiSyuku-Regular.woff2) format('woff2');
+}
+
+/* Shippori Mincho */
+@font-face {
+    font-family: 'Shippori Mincho';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/ShipporiMincho-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Shippori Mincho';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/ShipporiMincho-Bold.woff2) format('woff2');
+}
+
+/* Zen Kaku Gothic New */
+@font-face {
+    font-family: 'Zen Kaku Gothic New';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/ZenKakuGothicNew-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Zen Kaku Gothic New';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/ZenKakuGothicNew-Bold.woff2) format('woff2');
+}
+
+/* Kaisei Decol */
+@font-face {
+    font-family: 'Kaisei Decol';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/KaiseiDecol-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Kaisei Decol';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/KaiseiDecol-Bold.woff2) format('woff2');
+}
+
+/* DotGothic16 */
+@font-face {
+    font-family: 'DotGothic16';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/DotGothic16-Regular.woff2) format('woff2');
+}
+
+/* Merriweather */
+@font-face {
+    font-family: 'Merriweather';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/Merriweather-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Merriweather';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/Merriweather-Bold.woff2) format('woff2');
+}
+
+/* Playfair Display — Fuente variable: el mismo archivo sirve las dos caras. */
+@font-face {
+    font-family: 'Playfair Display';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/PlayfairDisplay-Variable.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Playfair Display';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/PlayfairDisplay-Variable.woff2) format('woff2');
+}
+
+/* Roboto */
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/Roboto-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/Roboto-Bold.woff2) format('woff2');
+}
+
+/* Lato */
+@font-face {
+    font-family: 'Lato';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/Lato-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Lato';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/Lato-Bold.woff2) format('woff2');
+}
+
+/* Open Sans */
+@font-face {
+    font-family: 'Open Sans';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/OpenSans-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Open Sans';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/OpenSans-Bold.woff2) format('woff2');
+}
+
+/* Dancing Script — Fuente variable: el mismo archivo sirve las dos caras. */
+@font-face {
+    font-family: 'Dancing Script';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/DancingScript-Variable.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Dancing Script';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/DancingScript-Variable.woff2) format('woff2');
+}
+
+/* Indie Flower — Sin cara 700: su negrita la sintetiza el navegador. */
+@font-face {
+    font-family: 'Indie Flower';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/IndieFlower-Regular.woff2) format('woff2');
+}
+
+/* Pacifico — Sin cara 700: su negrita la sintetiza el navegador. */
+@font-face {
+    font-family: 'Pacifico';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/Pacifico-Regular.woff2) format('woff2');
+}
+
+/* Courier Prime */
+@font-face {
+    font-family: 'Courier Prime';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/CourierPrime-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Courier Prime';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/CourierPrime-Bold.woff2) format('woff2');
+}
+
+/* Henny Penny — Sin cara 700: su negrita la sintetiza el navegador. */
+@font-face {
+    font-family: 'Henny Penny';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/HennyPenny-Regular.woff2) format('woff2');
+}
+
+/* Creepster — Sin cara 700: su negrita la sintetiza el navegador. */
+@font-face {
+    font-family: 'Creepster';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/Creepster-Regular.woff2) format('woff2');
+}

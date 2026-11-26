@@ -1,0 +1,647 @@
+/* ⚠️ Aquí SOLO van media queries: el diseño de escritorio vive en las otras hojas de postal */
+/*
+   TABLET LANDSCAPE (729px - 1024px)
+   */
+@media (max-width: 1024px) and (min-width: 729px) {
+    /* Reducir padding del contenedor principal (padding-bottom: la bottom bar fija
+       de 56px también existe en tablet y tapaba el final del contenido) */
+    .main-container {
+        padding: 10px 15px calc(72px + env(safe-area-inset-bottom, 0px));
+        margin-top: 0;
+    }
+
+    /* Paneles flotantes overlay: sin desplazamiento ni reescalado del folio */
+    .main-container.panel-open {
+        margin-left: 0;
+    }
+
+    /* Escala dinámica también en tablet: "solo encoger si no cabe".
+       Los CAPS son las escalas de siempre de postal-page.css (0.85/0.6/1/0.7) — con
+       cap=1 el folio crecía hasta +67% respecto a la versión estable. */
+    @supports (width: calc(1px / 2px * 1em)) {
+        .page,
+        .page.a4,
+        .page.landscape,
+        .page.a4.landscape {
+            transform: scale(var(--pscale));
+            transform-origin: top center;
+            margin-bottom: calc(var(--page-h) * (var(--pscale) - 1) + 32px);
+        }
+
+        .page {
+            --page-w: 559px;
+            --page-h: 794px;
+            --pcap: 0.85;
+            --pscale: min(var(--pcap), calc((100vw - 48px) / var(--page-w)));
+        }
+
+        .page.a4 {
+            --page-w: 794px;
+            --page-h: 1123px;
+            --pcap: 0.6;
+        }
+
+        .page.landscape {
+            --page-w: 794px;
+            --page-h: 559px;
+            --pcap: 1;
+        }
+
+        .page.a4.landscape {
+            --page-w: 1123px;
+            --page-h: 794px;
+            --pcap: 0.7;
+        }
+    }
+
+    /* Contra-escala de los controles de edición inline TAMBIÉN en tablet:
+       al extender --pscale a esta franja, los CRUD/add-bar encogían con el folio en
+       A4/apaisada y el overlay ES quedaba colgando fuera del borde recortado.
+       Las tres reglas van JUNTAS (contra-escalar sin re-anclar sí recortaría). */
+    .section-crud-overlay {
+        transform: scale(calc(1 / var(--pscale, 1)));
+        transform-origin: top right;
+    }
+
+    #pageES .section-crud-overlay {
+        left: auto;
+        right: 0;
+    }
+
+    /* JA: la regla base #pageJA (especificidad de ID) lo colgaba DEBAJO de la sección
+       (top: 100% + 3px) → re-anclar dentro, igual que ES. */
+    #pageJA .section-crud-overlay {
+        top: 0;
+        right: 0;
+        left: auto;
+    }
+
+    /* Contra-escalada, igual que las secciones */
+    .inline-add-bar {
+        transform: scale(calc(1 / var(--pscale, 1)));
+        /* top center: con bottom crecía hacia ARRIBA solapando el último texto */
+        transform-origin: top center;
+    }
+}
+
+/*
+   MEDIUM DESKTOP (729px - 1100px)
+   */
+@media (max-width: 1100px) and (min-width: 729px) {
+    /* Paneles flotantes overlay: el folio no se desplaza */
+    .main-container.panel-open {
+        margin-left: 0;
+    }
+}
+
+/*
+   MOBILE & TABLET PORTRAIT (máx 728px)
+   */
+@media (max-width: 728px) {
+    /* ⚠️ El `padding-top` de aquí NO manda: lo pisa `body.has-site-header .main-container` del
+       critical CSS de postal-head.html, dos clases contra una. El respiro se ajusta ALLÍ.
+       ⚠️ `min-height: auto` y no `100vh`: con la ventana entera como suelo, un folio corto dejaba
+       ~400px de hueco muerto contra el pie. El alto lo deciden el contenido y el padding-bottom,
+       que además es quien reserva la barra inferior fija */
+    .main-container {
+        padding: 10px 5px calc(72px + env(safe-area-inset-bottom, 0px));
+        height: auto;
+        min-height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* NO desplazar el contenedor cuando hay panel abierto en móvil */
+    .main-container.panel-open {
+        margin-left: 0;
+    }
+
+    /*
+       PÁGINA — ESCALADO PARA MÓVIL
+       Fallback estático primero (navegadores sin división de tipos en calc)
+       y sistema dinámico después: la postal cabe SIEMPRE en el viewport.
+       */
+    .page {
+        transform: scale(0.63);
+        transform-origin: top center;
+        margin-bottom: 40px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2); /* Sombra más ligera */
+    }
+
+    .page.a4 {
+        transform: scale(0.45);
+        transform-origin: top center;
+    }
+
+    .page.landscape {
+        transform: scale(0.55);
+        transform-origin: top center;
+    }
+
+    .page.a4.landscape {
+        transform: scale(0.42);
+        transform-origin: top center;
+    }
+
+    @supports (width: calc(1px / 2px * 1em)) {
+        .page,
+        .page.a4,
+        .page.landscape,
+        .page.a4.landscape {
+            transform: scale(var(--pscale));
+            margin-bottom: calc(var(--page-h) * (var(--pscale) - 1) + 32px);
+        }
+
+        .page {
+            --page-w: 559px;
+            --page-h: 794px;
+            --pcap: 0.63;
+            --pscale: min(var(--pcap), calc((100vw - 24px) / var(--page-w)));
+        }
+
+        .page.a4 {
+            --page-w: 794px;
+            --page-h: 1123px;
+            --pcap: 0.45;
+        }
+
+        .page.landscape {
+            --page-w: 794px;
+            --page-h: 559px;
+            --pcap: 0.55;
+        }
+
+        .page.a4.landscape {
+            --page-w: 1123px;
+            --page-h: 794px;
+            --pcap: 0.42;
+        }
+    }
+
+    /*
+       PANEL GALERÍA (contenido scrolleable)
+       */
+    .design-gallery-content {
+        padding: 15px;
+        padding-bottom: 60px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .svg-controls-panel {
+        overflow: visible;
+        max-height: none;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+
+    .form-row {
+        margin-bottom: 16px;
+    }
+
+    .design-current-display {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+
+    .design-current-display .number {
+        font-size: 12px;
+    }
+
+    .design-current-display .emoji {
+        font-size: 14px;
+    }
+
+    .design-current-display .name {
+        font-size: 10px;
+    }
+
+    .typography-row-1 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .typography-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .typography-row-3 {
+        display: flex;
+        margin-bottom: 10px;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+        font-size: 16px; /* Evitar zoom en iOS */
+        padding: 12px 14px;
+        min-height: 44px; /* Tamaño táctil mínimo */
+    }
+
+    .form-group textarea {
+        min-height: 120px;
+    }
+
+    /* Botones de reset táctiles en móvil */
+    .reset-btn {
+        min-width: 32px;
+        min-height: 32px;
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+
+    /*
+       CRUD OVERLAYS EN MÓVIL
+       Dentro de la sección (no colgando fuera del folio) y CONTRA-ESCALADOS
+       con --pscale: los 28px "táctiles" quedaban en ~14px reales dentro de
+       la página escalada.
+       */
+    .section-crud-overlay {
+        top: 0;
+        right: 0;
+        z-index: 20;
+        padding: 2px 4px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 1px 8px rgba(0, 0, 0, 0.12);
+        transform: scale(calc(1 / var(--pscale, 1)));
+        transform-origin: top right;
+    }
+
+    /* ES colgaba el overlay FUERA del borde derecho (left: 100% + 3px en
+       postal-editor.css): en móvil el folio ocupa todo el viewport → dentro. */
+    #pageES .section-crud-overlay {
+        left: auto;
+        right: 0;
+    }
+
+    /* JA: la regla base #pageJA (especificidad de ID, postal-editor.css:1148) lo colgaba
+       DEBAJO de la sección (top: 100% + 3px) y la contra-escala + overflow del folio lo
+       recortaban → re-anclar dentro de la sección, igual que ES. */
+    #pageJA .section-crud-overlay {
+        top: 0;
+        right: 0;
+        left: auto;
+    }
+
+    .inline-add-bar {
+        transform: scale(calc(1 / var(--pscale, 1)));
+        /* top center: con bottom crecía hacia ARRIBA solapando el último texto */
+        transform-origin: top center;
+    }
+
+    /* No extra margin-top needed - overlay is inline now */
+    .edit-mode-text [data-section-index] {
+        margin-top: 4px;
+    }
+
+    .crud-btn {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        min-height: 28px;
+        padding: 4px;
+        -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+        touch-action: manipulation;
+    }
+
+    .crud-btn svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .crud-drag-handle {
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .crud-drag-placeholder {
+        background: rgba(66, 133, 244, 0.12);
+        border-width: 2px;
+    }
+
+    .inline-add-btn {
+        padding: 10px 18px;
+        font-size: 14px;
+        min-height: 44px;
+    }
+
+    /*
+       ASAS DE EDICIÓN DE IMAGEN
+       positionDecoHandles ya contra-escala capa × página, así que estos px
+       son TÁCTILES reales; el ::after amplía la zona de toque a ~44px.
+       */
+    .resize-handle {
+        width: 20px;
+        height: 20px;
+    }
+
+    .rotate-handle {
+        width: 34px;
+        height: 34px;
+    }
+
+    .resize-handle::after,
+    .rotate-handle::after {
+        content: '';
+        position: absolute;
+        inset: -12px;
+    }
+
+    /* (2.4: touch-action de .page movido al bloque ≤1024 — también aplica en tablet) */
+
+    /*
+       MODAL DE EXPORTACIÓN - ADAPTADO PARA MÓVIL
+       */
+    .export-modal {
+        width: 95%;
+        max-width: 95%;
+        margin: 10px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .export-modal-header {
+        padding: 18px 20px;
+    }
+
+    .export-modal-header h3 {
+        font-size: 18px;
+    }
+
+    .close-btn {
+        font-size: 28px;
+        padding: 5px;
+        min-width: 36px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .export-modal-body {
+        padding: 20px;
+    }
+
+    .export-modal-body p {
+        font-size: 15px;
+        margin-bottom: 15px;
+    }
+
+    .quality-buttons {
+        grid-template-columns: 1fr; /* Una columna en móvil */
+        gap: 12px;
+        margin-bottom: 25px;
+    }
+
+    .quality-btn {
+        padding: 16px 20px;
+        font-size: 16px;
+        min-height: 60px;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        border-width: 2px;
+    }
+
+    .quality-btn .q-label {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .quality-btn .q-desc {
+        font-size: 14px;
+        opacity: 0.7;
+    }
+
+    .quality-btn.active {
+        border-width: 3px;
+    }
+
+    .export-options {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .export-option-btn {
+        padding: 18px 20px;
+        font-size: 15px;
+        min-height: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+    }
+
+    .export-option-btn .icon {
+        font-size: 28px;
+    }
+
+    .export-option-btn .text {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .export-option-btn .subtext {
+        font-size: 12px;
+        opacity: 0.7;
+    }
+}
+
+/*
+   MOBILE SMALL (máx 480px)
+   */
+@media (max-width: 480px) {
+    .main-container {
+        padding: 8px 3px calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .export-modal {
+        width: 98%;
+        margin: 5px;
+    }
+
+    .export-modal-header {
+        padding: 15px 18px;
+    }
+
+    .export-modal-header h3 {
+        font-size: 16px;
+    }
+
+    .export-modal-body {
+        padding: 18px;
+    }
+
+    .quality-btn {
+        padding: 14px 18px;
+        min-height: 56px;
+    }
+
+    .export-option-btn {
+        padding: 16px 18px;
+        min-height: 65px;
+    }
+}
+
+/*
+   MOBILE EXTRA SMALL (máx 375px)
+   iPhone SE, Galaxy pequeños
+   */
+@media (max-width: 375px) {
+    .export-modal {
+        width: 100%;
+        margin: 0;
+        border-radius: 12px 12px 0 0; /* Solo bordes superiores redondeados */
+        max-height: 95vh;
+    }
+
+    .quality-btn,
+    .export-option-btn {
+        font-size: 14px;
+    }
+}
+
+/*
+   LANDSCAPE MODE EN MÓVIL
+   */
+@media (max-width: 728px) and (orientation: landscape) {
+    .export-modal {
+        max-height: 85vh;
+    }
+
+    .export-modal-body {
+        padding: 15px 20px;
+    }
+
+    .quality-buttons {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .quality-btn {
+        min-height: 50px;
+        padding: 12px 16px;
+    }
+}
+
+/*
+   AJUSTES FINALES Y OPTIMIZACIONES
+   */
+
+/* Prevenir zoom en inputs en iOS */
+@media (max-width: 728px) {
+    input[type='text'],
+    input[type='number'],
+    input[type='email'],
+    input[type='tel'],
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+}
+
+/* Mejorar el toque en todos los botones interactivos (también TABLET: el doble-tap
+   al editar disparaba el zoom del navegador en iPad) */
+@media (max-width: 1024px) {
+    button,
+    .btn,
+    a {
+        -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+        touch-action: manipulation;
+    }
+
+    /* Doble-tap sobre la postal/textos NO debe hacer zoom del navegador (2.4) */
+    .page,
+    .page [contenteditable] {
+        touch-action: manipulation;
+    }
+}
+
+/* El grip de reordenar secciones también debe bloquear el scroll en TABLET táctil
+   (antes solo ≤728px: arrastrar una sección en iPad hacía scroll a la vez) */
+@media (max-width: 1024px) {
+    .crud-drag-handle {
+        touch-action: none;
+    }
+}
+
+/*
+   TÁCTIL (hover: none) — Sprint M4
+   */
+@media (hover: none) and (max-width: 1024px) {
+    /* Favorito ⭐ / ocultar por diseño: eran hover-only → invisibles con dedo (2.6) */
+    .gallery-item-actions {
+        opacity: 1;
+    }
+
+    .gallery-fav-btn,
+    .gallery-hide-btn {
+        width: 28px;
+        height: 28px;
+    }
+
+    /* Targets táctiles en paneles (2.9): steppers ± y ojos/reset de capas */
+    .adjust-btn {
+        min-width: 38px;
+        min-height: 38px;
+    }
+
+    /* Badge 1/2 del orden de capas (toggle): 28px era demasiado pequeño */
+    button.layer-num {
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    .gallery-num-btn {
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    .fmt-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Asegurar que el body no haga scroll horizontal */
+@media (max-width: 728px) {
+    body {
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .main-container {
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 1024px) {
+    #footer-placeholder .footer.d-mobile {
+        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Nota: el sheet se redimensiona por ALTURA (widgets/panel-sheet): el borde inferior
+   —con el footer Guardar/Cancelar— queda clavado a su ancla y el gesto escribe `height`
+   coalescado con rAF (el ancho no cambia → el texto no se re-envuelve; el layout por
+   frame es solo el clip del scroller). Sustituye al modelo "resize por transform"
+   (pre-grow a 90dvh + translateY compensado), que desplazaba el panel entero como
+   bloque rígido: el footer caía bajo el viewport durante el gesto y quedaba un
+   translateY residual solapando la bottom bar. El freeze del gesto (.is-drag-live:
+   backdrop-filter congelado) vive en el compartido panel-sheet.css, enlazado en
+   postal-head.html — aquí ya no hay copia local. */

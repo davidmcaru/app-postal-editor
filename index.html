@@ -1,0 +1,2283 @@
+<!doctype html>
+<html lang="es" class="force-light">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <meta name="color-scheme" content="light dark" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Editor de postales" />
+        <meta property="og:description" content="Editor de postales español-japonés con traducción automática. Plantillas, dibujos en dos capas con filtros y exportación en JPG y PDF." />
+        <meta name="description" content="Editor de postales español-japonés con traducción automática. Plantillas, dibujos en dos capas con filtros y exportación en JPG y PDF." />
+
+        <title>Editor de postales</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+        <!-- Preload: la fuente por defecto (carga instantánea) -->
+        <link rel="preload" href="/fonts/NotoSerif-Regular.woff2" as="font" type="font/woff2" crossorigin />
+        <!-- Noto Serif JP (casi 6 MB) NO se precarga: la interfaz usa Noto Serif (latina) y la japonesa se carga
+                     bajo demanda, solo al mostrar texto en japonés. -->
+        <!-- ⚠️ La imagen por defecto TAMPOCO: el build le pone huella a la dirección de una precarga y el editor la pide
+                     sin ella (getImagePath, postal-svg.ts), así que en producción bajaba 84 KB que nadie usaba. -->
+
+        <!-- 🌓 Theme Detection + Dark Mode Critical CSS -->
+        <style>
+            html.dark-mode,
+            html.dark-mode body,
+            body.dark-mode {
+                background: #0a0a0a !important;
+                color: #e0e0e0 !important;
+                --color-background: #0a0a0a;
+                --color-background-rgb: 10, 10, 10;
+                --color-text-primary: #ffffff;
+                --color-text-secondary: #b0b0b0;
+                --color-accent: #bdf0ff;
+                --color-accent-rgb: 189, 240, 255;
+                --color-dark-blue: #e0e7ff;
+                --color-light-gray-bg: #1a1a1a;
+                --color-border: #333333;
+            }
+        </style>
+        <script>
+            (function () {
+                try {
+                    // Migración one-time del legacy `darkMode` → `theme-preference` (unificación de tema).
+                    var saved = localStorage.getItem('theme-preference');
+                    var legacy = localStorage.getItem('darkMode');
+                    if (!saved && legacy !== null) {
+                        saved = legacy === 'true' ? 'dark' : 'light';
+                        localStorage.setItem('theme-preference', saved);
+                    }
+                    try {
+                        localStorage.removeItem('darkMode');
+                    } catch (_e) {}
+
+                    var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    var shouldBeDark = saved === 'dark' || ((!saved || saved === 'auto') && systemDark);
+                    var root = document.documentElement;
+
+                    if (shouldBeDark) {
+                        root.classList.add('dark-mode', 'force-dark');
+                        root.classList.remove('force-light');
+                        root.style.backgroundColor = '#0a0a0a';
+                        root.style.colorScheme = 'dark';
+                    } else {
+                        root.classList.add('force-light');
+                        root.classList.remove('dark-mode', 'force-dark');
+                        root.style.colorScheme = 'only light';
+                    }
+
+                    var applyToBody = function () {
+                        if (shouldBeDark) {
+                            document.body.classList.add('dark-mode', 'force-dark');
+                            document.body.classList.remove('force-light');
+                        } else {
+                            document.body.classList.add('force-light');
+                            document.body.classList.remove('dark-mode', 'force-dark');
+                        }
+                    };
+                    if (document.body) {
+                        applyToBody();
+                    } else {
+                        document.addEventListener('DOMContentLoaded', applyToBody, { once: true });
+                    }
+                } catch (_e) {}
+            })();
+        </script>
+
+        <!-- Estilos compartidos -->
+        <link rel="stylesheet" href="/components/core/page-fade/page-fade.css" />
+        <link rel="stylesheet" href="/components/core/styles/reduced-motion.css" />
+        <!-- La paleta SOLA, no `style-base.css`: la base trae además un reset y reglas de `body` que le
+             cambiarían la maqueta al editor. -->
+        <link rel="stylesheet" href="/components/core/styles/palette.css" />
+        <!-- Inter (`--font-primary`), la letra de la cabecera y del pie -->
+        <link rel="stylesheet" href="/components/core/styles/fonts.css" />
+        <link rel="stylesheet" href="/components/layout/app-header/app-header.css" />
+        <link rel="stylesheet" href="/components/core/styles/lang-badge.css" />
+        <link rel="stylesheet" href="/components/core/styles/editor-tokens.css" />
+        <link rel="stylesheet" href="/components/core/styles/editor-toolbar.css" />
+        <link rel="stylesheet" href="/components/core/styles/editor-actions.css" />
+        <link rel="stylesheet" href="/components/widgets/searchable-select/searchable-select.css" />
+        <link rel="stylesheet" href="/components/widgets/toast/toast.css" />
+        <link rel="stylesheet" href="/components/widgets/flip-toggle/flip-toggle.css" />
+        <link rel="stylesheet" href="/components/widgets/color-field/color-field.css" />
+        <link rel="stylesheet" href="/components/widgets/stepper-field/stepper-field.css" />
+        <link rel="stylesheet" href="/components/widgets/floating-format-toolbar/floating-format-toolbar.css" />
+        <link rel="stylesheet" href="/components/widgets/collapsible-section/collapsible-section.css" />
+        <link rel="stylesheet" href="/components/widgets/saved-panel/saved-panel.css" />
+        <!-- T2 móvil: oculta la bottom bar con un sheet abierto (body.edt-sheet-open).
+                     Postal conserva su skin propio del sheet (.postal-panel), pero esta regla
+                     compartida vive en panel-sheet.css. -->
+        <link rel="stylesheet" href="/components/widgets/panel-sheet/panel-sheet.css" />
+        <link rel="stylesheet" href="/components/widgets/dialog/dialog.css" />
+        <link rel="stylesheet" href="/components/core/styles/editor-icon-btn.css" />
+        <link rel="stylesheet" href="/components/core/styles/editor-panel-header.css" />
+
+        <!-- CSS Externos -->
+        <link rel="stylesheet" href="css/postal-base.css" />
+        <link rel="stylesheet" href="css/postal-topbar.css" />
+        <link rel="stylesheet" href="css/postal-editor.css" />
+        <link rel="stylesheet" href="css/postal-page.css" />
+        <link rel="stylesheet" href="css/postal-print.css" />
+        <link rel="stylesheet" href="css/postal-responsive.css" />
+        <!-- Las dos letras con las que abre el editor -->
+        <link rel="stylesheet" href="css/fonts-default.css" />
+        <!-- El resto de tipografías, en carga diferida -->
+        <link rel="stylesheet" href="css/fonts.css" media="print" onload="this.media = 'all'" />
+        <noscript><link rel="stylesheet" href="css/fonts.css" /></noscript>
+
+        <!-- Los iconos (Font Awesome) y el PDF (jsPDF) entran por npm, como html-to-image: los bundlea Vite -->
+        <script type="module" src="js/postal-libs.ts"></script>
+
+        <style>
+            /* Variables necesarias para header/footer */
+            :root {
+                --color-accent: #2570c2;
+                --color-accent-rgb: 37, 112, 194;
+                --color-dark-blue: #0a192f;
+                --color-background: #ffffff;
+                --color-text-primary: #1a1a1a;
+                --color-text-secondary: #666;
+                --header-height: 61px;
+            }
+            /* Header y footer: ancho completo */
+            #header-placeholder,
+            #footer-placeholder {
+                display: block;
+                width: 100%;
+                flex-shrink: 0;
+            }
+            /* Footer: sin margenes extra */
+            #footer-placeholder .footer {
+                margin-top: 0;
+            }
+            /* Footer: ocultar versión mobile en desktop */
+            .footer.d-mobile {
+                display: none;
+            }
+
+            /* ====== DESKTOP (>1024): sidebar lateral, no topbar superior ====== */
+            @media screen and (min-width: 1025px) {
+                /* El sidebar es flotante, no desplaza el body — solo necesita espacio para el header */
+                body.has-site-header {
+                    padding-top: var(--header-height);
+                }
+            }
+
+            /* ====== RESPONSIVE ====== */
+            @media screen and (max-width: 1024px) {
+                /* Tablet/Mobile: ocultar footer desktop, mostrar mobile */
+                .footer.d-mobile {
+                    display: block;
+                }
+                .footer.d-desktop {
+                    display: none;
+                }
+            }
+
+            /* ====== TOPBAR FIX (tablet/móvil): fijo debajo del header web ====== */
+            @media screen and (max-width: 1024px) {
+                .postal-topbar-fixed {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    z-index: 900; /* debajo del header (1000) */
+                    transition: top 0.28s ease;
+                    background: rgba(255, 255, 255, 0.85);
+                    backdrop-filter: blur(12px);
+                    -webkit-backdrop-filter: blur(12px);
+                    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                }
+                body.has-site-header .postal-topbar-fixed {
+                    top: var(--header-height);
+                }
+                body.has-site-header.site-header-hidden .postal-topbar-fixed {
+                    top: 0;
+                }
+                /* La top-bar dentro del wrapper NO debe ser fixed (evita que se "despegue") */
+                .postal-topbar-fixed .top-bar {
+                    position: relative !important;
+                    top: auto !important;
+                    left: auto !important;
+                    right: auto !important;
+                    transform: none !important;
+                    width: 100%;
+                    max-width: 1400px;
+                    margin: 0 auto;
+                    padding-left: 25px;
+                    padding-right: 25px;
+                    box-sizing: border-box;
+                }
+
+                /* Segunda línea (solo en edición) */
+                .postal-topbar-secondary {
+                    display: none;
+                    width: 100%;
+                    max-width: 1400px;
+                    margin: 0 auto;
+                    padding: 6px 25px 8px;
+                    box-sizing: border-box;
+                }
+
+                body.editing-active .postal-topbar-secondary {
+                    display: block;
+                }
+
+                .postal-topbar-secondary-inner {
+                    display: flex;
+                    align-items: center;
+                    justify-content: flex-end;
+                    gap: 8px;
+                }
+
+                /* Dropdown del topbar: respetar header + altura topbar */
+                body.has-site-header .topbar-dropdown-menu {
+                    top: calc(var(--header-height) + 50px) !important;
+                }
+                body.has-site-header.site-header-hidden .topbar-dropdown-menu {
+                    top: 50px !important;
+                }
+            }
+
+            @media screen and (min-width: 1025px) {
+                .postal-topbar-fixed {
+                    position: static;
+                }
+            }
+            /* ====== BREAKPOINT --bp ======
+                       JS: getComputedStyle(document.documentElement).getPropertyValue('--bp') */
+            :root {
+                --bp: d;
+            }
+            @media (max-width: 1024px) {
+                :root {
+                    --bp: t;
+                }
+            }
+            @media (max-width: 728px) {
+                :root {
+                    --bp: m;
+                }
+            }
+
+            /* Sprint M1: la toolbar móvil/tablet va ABAJO (bottom bar) — el hueco que se
+                       reservaba aquí para la antigua topbar superior (display:none) era espacio
+                       vertical muerto sobre el folio (56-108px). Solo margen de respiro. */
+            @media screen and (min-width: 729px) and (max-width: 1024px) {
+                body.has-site-header {
+                    padding-top: 0;
+                }
+                body.has-site-header .main-container {
+                    padding-top: calc(var(--header-height) + 8px);
+                }
+            }
+            @media screen and (max-width: 728px) {
+                body.has-site-header {
+                    padding-top: 0;
+                }
+                body.has-site-header .main-container {
+                    padding-top: calc(var(--header-height) + 24px);
+                }
+            }
+
+            /* ====== DARK MODE (solo body) ====== */
+            body.dark-mode {
+                background-color: #0a0a0a;
+                --color-background: #0a0a0a;
+                --color-text-primary: #ffffff;
+                --color-text-secondary: #b0b0b0;
+                --color-dark-blue: #e0e7ff;
+                --color-accent: #bdf0ff;
+                --color-accent-rgb: 189, 240, 255;
+            }
+
+            /* ====== PRINT: ocultar header/footer ====== */
+            @media print {
+                #header-placeholder,
+                #footer-placeholder {
+                    display: none !important;
+                }
+                body.has-site-header {
+                    padding-top: 0 !important;
+                }
+                body.has-site-header .top-bar {
+                    top: 0 !important;
+                }
+            }
+        </style>
+    </head>
+    <body class="page-preload has-site-header" data-page-fade="manual">
+        <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+            <symbol
+                id="icon-reset"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+            </symbol>
+            <symbol
+                id="icon-chevron-left"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="m15 18-6-6 6-6" />
+            </symbol>
+            <symbol
+                id="icon-chevron-right"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="m9 18 6-6-6-6" />
+            </symbol>
+            <symbol
+                id="icon-clone"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </symbol>
+        </svg>
+
+        <!-- Cabecera: el enlace al código, el permiso de traducción y el tema -->
+        <div id="header-placeholder">
+            <header class="site-header app-header">
+                <a class="app-header__brand" href="./">
+                    <img class="app-header__logo" src="/favicon.svg" alt="" width="28" height="28" />
+                    <span data-i18n="headerAppName">Editor de postales</span>
+                </a>
+                <div class="app-header__actions">
+                    <a
+                        class="app-header__btn"
+                        data-repo-link
+                        href="#"
+                        target="_blank"
+                        rel="noopener"
+                        aria-label="Código fuente"
+                        title="Código fuente"
+                        data-i18n-aria="headerSourceLabel"
+                        data-i18n-title="headerSourceLabel"
+                    >
+                        <i class="fab fa-github" aria-hidden="true"></i>
+                    </a>
+                    <button
+                        class="app-header__btn"
+                        id="settingsToggle"
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-expanded="false"
+                        aria-controls="settingsMenu"
+                        aria-label="Ajustes"
+                        title="Ajustes"
+                        data-i18n-aria="headerSettingsLabel"
+                        data-i18n-title="headerSettingsLabel"
+                    >
+                        <i class="fas fa-gear" aria-hidden="true"></i>
+                    </button>
+                    <button class="app-header__btn" id="theme-toggle" type="button" aria-label="Cambiar tema" title="Cambiar tema">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </header>
+            <div
+                class="app-header__menu"
+                id="settingsMenu"
+                role="dialog"
+                aria-labelledby="settingsMenuTitle"
+                data-ajuste="postal-translation-consent"
+                hidden
+            >
+                <p class="app-header__menu-title" id="settingsMenuTitle" data-i18n="settingsTranslationTitle">
+                    Traducción automática
+                </p>
+                <p class="app-header__menu-help" data-i18n="settingsTranslationHelp">
+                    Envía tus textos a MyMemory, un traductor gratuito que funciona fuera de esta app.
+                </p>
+                <div role="radiogroup" aria-labelledby="settingsMenuTitle">
+                    <label class="app-header__option">
+                        <input type="radio" name="translationConsent" value="ask" />
+                        <span data-i18n="settingsTranslationAsk">Preguntar antes</span>
+                    </label>
+                    <label class="app-header__option">
+                        <input type="radio" name="translationConsent" value="granted" />
+                        <span data-i18n="settingsTranslationGranted">Traducir siempre</span>
+                    </label>
+                    <label class="app-header__option">
+                        <input type="radio" name="translationConsent" value="denied" />
+                        <span data-i18n="settingsTranslationDenied">No traducir nunca</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <nav
+            class="edt-toolbar"
+            id="postalToolbar"
+            role="toolbar"
+            aria-label="Herramientas del editor postal"
+            data-i18n-aria="ariaToolbar"
+        >
+            <!-- Idioma (badge ESP/JAP que alterna) -->
+            <button class="edt-toolbar__btn" id="btnLang" data-action="toggle-language" aria-label="Cambiar idioma">
+                <i class="fas fa-language" aria-hidden="true"></i>
+                <span class="lang-badge lang-badge--es" id="btnLangLabel">ESP</span>
+            </button>
+
+            <span class="edt-toolbar__divider" aria-hidden="true"></span>
+
+            <!-- Config: ajustes de página/espaciado/márgenes -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnConfig"
+                data-action="toggle-panel"
+                data-panel="config"
+                aria-label="Configuración de página"
+                data-i18n-aria="ariaConfigPanel"
+                aria-expanded="false"
+                aria-controls="postal-panel-config"
+            >
+                <i class="fas fa-sliders" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblConfig">Config</span>
+            </button>
+            <!-- Textos: panel de estilos de texto + edición directa del contenido -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnTextos"
+                data-action="open-text-edit"
+                aria-label="Editar textos y estilos"
+                data-i18n-aria="ariaTextos"
+                aria-expanded="false"
+                aria-controls="postal-panel-texto"
+            >
+                <i class="fas fa-font" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblTextos">Textos</span>
+            </button>
+
+            <span class="edt-toolbar__divider" aria-hidden="true"></span>
+
+            <!-- Diseño: ajustes y edición directa de la imagen -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnImagen"
+                data-action="open-image-design"
+                aria-label="Editar y ajustar la imagen"
+                data-i18n-aria="ariaImagen"
+                aria-expanded="false"
+                aria-controls="postal-panel-imagen"
+            >
+                <i class="fas fa-palette" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblDiseno">Diseño</span>
+            </button>
+            <!-- Galería: selector de diseños/imágenes -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnGallery"
+                data-action="toggle-gallery"
+                aria-label="Abrir galería de diseños"
+                data-i18n-aria="ariaGaleria"
+                aria-expanded="false"
+                aria-controls="designGalleryPanel"
+            >
+                <i class="fas fa-image" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblGaleria">Galería</span>
+            </button>
+            <!-- Plantillas: panel propio de plantillas predefinidas (3.5.1) -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnPlantillas"
+                data-action="toggle-panel"
+                data-panel="plantillas"
+                aria-label="Abrir plantillas"
+                data-i18n-aria="ariaPlantillas"
+                aria-expanded="false"
+                aria-controls="postal-panel-plantillas"
+            >
+                <i class="fas fa-swatchbook" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblPlantillas">Plantillas</span>
+            </button>
+            <!-- Mis postales: guardar y compartir por código (Roadmap #3) -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnGuardados"
+                data-action="toggle-panel"
+                data-panel="guardados"
+                aria-label="Mis postales guardadas"
+                data-i18n-aria="ariaGuardados"
+                aria-expanded="false"
+                aria-controls="postal-panel-guardados"
+            >
+                <i class="fas fa-floppy-disk" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblGuardados">Guardadas</span>
+            </button>
+
+            <span class="edt-toolbar__divider" aria-hidden="true"></span>
+
+            <!-- Deshacer / Rehacer (Roadmap #4) — habilitados según las pilas del historial -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnUndo"
+                data-action="history-undo"
+                disabled
+                aria-label="Deshacer"
+                data-i18n-aria="ariaUndo"
+                title="Deshacer (Ctrl+Z)"
+                data-i18n-title="tipUndo"
+            >
+                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblUndo">Deshacer</span>
+            </button>
+            <button
+                class="edt-toolbar__btn"
+                id="btnRedo"
+                data-action="history-redo"
+                disabled
+                aria-label="Rehacer"
+                data-i18n-aria="ariaRedo"
+                title="Rehacer (Ctrl+Y)"
+                data-i18n-title="tipRedo"
+            >
+                <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblRedo">Rehacer</span>
+            </button>
+
+            <span class="edt-toolbar__divider" aria-hidden="true"></span>
+
+            <!-- Descargar: abre el modal de exportación -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnExport"
+                data-action="toggle-export-modal"
+                aria-label="Descargar postal"
+                data-i18n-aria="ariaDescargar"
+            >
+                <i class="fas fa-download" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblDescargar">Descargar</span>
+            </button>
+
+            <!-- Más: agrupa Idioma / Config / Mis Postales / Rehacer -->
+            <button
+                class="edt-toolbar__btn"
+                id="btnMas"
+                data-action="toggle-panel"
+                data-panel="mas"
+                aria-label="Más opciones"
+                data-i18n-aria="ariaMas"
+                aria-expanded="false"
+                aria-controls="postal-panel-mas"
+                title="Más opciones"
+                data-i18n-title="tipMas"
+            >
+                <i class="fas fa-ellipsis" aria-hidden="true"></i>
+                <span class="edt-toolbar__label" data-i18n="lblMas">Más</span>
+            </button>
+
+            <div class="edt-toolbar__legacy" hidden aria-hidden="true">
+                <button id="btnDesign" tabindex="-1"></button>
+                <button id="btnEdit" tabindex="-1"></button>
+                <div id="editSubmodeToggle" hidden>
+                    <button id="btnSubmodeText" tabindex="-1"></button>
+                    <button id="btnSubmodeImage" tabindex="-1"></button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Wrapper legacy para compatibilidad con initPostalTopbarFollowHeader -->
+        <div class="postal-topbar-fixed" style="display: none" aria-hidden="true">
+            <div class="top-bar" style="display: none"></div>
+            <div class="postal-topbar-secondary" id="postalTopbarSecondary" aria-hidden="true">
+                <div class="postal-topbar-secondary-inner" id="postalTopbarSecondaryInner"></div>
+            </div>
+        </div>
+
+        <!-- Panel lateral: Galería de diseños -->
+        <div id="designGalleryPanel" class="postal-panel">
+            <div class="postal-panel__header">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-image" aria-hidden="true"></i>
+                    <span data-i18n="panelGalleryTitle">Galería de Imágenes</span>
+                </h3>
+            </div>
+
+            <!-- Capas (movido desde el panel de diseño) -->
+            <div id="designGalleryCapasSection" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header postal-acc__header" data-action="acc-collapse">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-layer-group" aria-hidden="true"></i>
+                        <span data-i18n="sectionLayers">Capas</span>
+                    </h4>
+                    <div style="display: flex; gap: 6px; margin-left: auto">
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-all-layers"
+                            title="Restablecer ambas capas"
+                            data-i18n-title="tipResetBothLayers"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                    <span class="postal-acc__chevron">
+                        <svg width="12" height="12"><use href="#icon-chevron-right" /></svg>
+                    </span>
+                </div>
+
+                <!-- Gestor de capas: selector / visibilidad / reset -->
+                <div class="layer-manager">
+                    <div class="layer-row" id="layerRow1" data-gallery="1">
+                        <button
+                            type="button"
+                            class="layer-num"
+                            data-action="toggle-layer-order"
+                            data-gallery="1"
+                            title="Cambiar orden de capas"
+                            data-i18n-title="tipLayerOrder"
+                            aria-label="Cambiar orden de capas"
+                            data-i18n-aria="ariaLayerOrder"
+                        >
+                            1
+                        </button>
+                        <button
+                            class="layer-select-btn"
+                            data-action="switch-design-panel-gallery"
+                            data-gallery="1"
+                            title="Editar capa de estampado"
+                            data-i18n-title="tipEditStampLayer"
+                        >
+                            <span class="layer-name" data-i18n="layer1Name">Líneas y Vectores</span>
+                        </button>
+                        <button
+                            class="layer-vis-btn is-on"
+                            id="btnVis1"
+                            data-action="toggle-layer-vis"
+                            data-gallery="1"
+                            title="Mostrar/ocultar capa 1"
+                            data-i18n-title="tipToggleLayer1"
+                            aria-label="Visibilidad capa 1"
+                            data-i18n-aria="ariaLayer1Vis"
+                        >
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-svg-params"
+                            title="Restablecer imagen"
+                            data-i18n-title="tipResetImage"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                    <div class="layer-row is-editing" id="layerRow2" data-gallery="2">
+                        <button
+                            type="button"
+                            class="layer-num"
+                            data-action="toggle-layer-order"
+                            data-gallery="2"
+                            title="Cambiar orden de capas"
+                            data-i18n-title="tipLayerOrder"
+                            aria-label="Cambiar orden de capas"
+                            data-i18n-aria="ariaLayerOrder"
+                        >
+                            2
+                        </button>
+                        <button
+                            class="layer-select-btn"
+                            data-action="switch-design-panel-gallery"
+                            data-gallery="2"
+                            title="Editar capa de ilustración"
+                            data-i18n-title="tipEditIllusLayer"
+                        >
+                            <span class="layer-name" data-i18n="layer2Name">Ilustraciones</span>
+                        </button>
+                        <button
+                            class="layer-vis-btn is-on"
+                            id="btnVis2"
+                            data-action="toggle-layer-vis"
+                            data-gallery="2"
+                            title="Mostrar/ocultar capa 2"
+                            data-i18n-title="tipToggleLayer2"
+                            aria-label="Visibilidad capa 2"
+                            data-i18n-aria="ariaLayer2Vis"
+                        >
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-svg-params"
+                            title="Restablecer imagen"
+                            data-i18n-title="tipResetImage"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Acciones sobre la capa en edición -->
+                <div class="layer-actions" style="justify-content: flex-end; align-items: center; gap: 8px">
+                    <!-- Buscador integrado -->
+                    <div
+                        class="gallery-search-mini"
+                        style="
+                            flex-grow: 1;
+                            background: #f3f4f6;
+                            border: 1px solid #d1d5db;
+                            border-radius: 8px;
+                            padding: 6px 10px;
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                            transition: all 0.2s;
+                        "
+                    >
+                        <i class="fas fa-search" style="color: #6b7280; font-size: 12px; flex-shrink: 0"></i>
+                        <input
+                            type="text"
+                            id="designGallerySearch"
+                            placeholder="Buscar diseños..."
+                            data-i18n="searchPlaceholder"
+                            aria-label="Buscar diseño"
+                            data-i18n-aria="ariaBuscarDiseno"
+                            style="
+                                border: none;
+                                background: transparent;
+                                outline: none;
+                                width: 100%;
+                                font-size: 12px;
+                                color: #374151;
+                                padding: 0;
+                            "
+                        />
+                        <button
+                            id="designGallerySearchClear"
+                            title="Limpiar búsqueda"
+                            data-i18n-title="tipClearSearch"
+                            aria-label="Limpiar"
+                            data-i18n-aria="ariaLimpiar"
+                            style="
+                                display: none;
+                                border: none;
+                                background: transparent;
+                                cursor: pointer;
+                                padding: 2px;
+                                color: #9ca3af;
+                                font-size: 15px;
+                                line-height: 1;
+                                flex-shrink: 0;
+                                border-radius: 50%;
+                                transition: color 0.15s;
+                            "
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <button
+                        class="panel-icon-btn action-nav"
+                        data-action="prev-design"
+                        title="Diseño anterior"
+                        data-i18n-title="tipPrevDesign"
+                    >
+                        <svg width="14" height="14" aria-hidden="true"><use href="#icon-chevron-left" /></svg>
+                    </button>
+                    <button
+                        class="panel-icon-btn action-nav"
+                        data-action="next-design"
+                        title="Siguiente diseño"
+                        data-i18n-title="tipNextDesign"
+                    >
+                        <svg width="14" height="14" aria-hidden="true"><use href="#icon-chevron-right" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÁREA SCROLLEABLE DE LA GALERÍA -->
+            <div class="postal-panel__body gallery-scrollable-area" style="padding: 12px; margin: 0 -12px">
+                <!-- 2. Contenedor de Favoritos (generado dinámicamente) -->
+                <div id="designGalleryFavorites"></div>
+
+                <!-- 3. Grid de diseños (generado dinámicamente) -->
+                <div class="design-gallery-content" id="designGalleryContent"></div>
+            </div>
+            <!-- FIN ÁREA SCROLLEABLE -->
+
+            <div class="postal-panel__footer">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-gallery">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-gallery">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel lateral: Plantillas (3.5) -->
+        <div
+            id="postal-panel-plantillas"
+            class="postal-panel"
+            role="complementary"
+            aria-label="Plantillas"
+            data-i18n-aria="ariaPlantillasPanel"
+            style="display: flex; flex-direction: column; overflow-y: hidden"
+        >
+            <div class="postal-panel__header" style="flex-shrink: 0">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-swatchbook" aria-hidden="true"></i>
+                    <span data-i18n="panelTemplatesTitle">Plantillas</span>
+                </h3>
+            </div>
+
+            <div class="postal-panel__section tpl-settings" style="flex-shrink: 0">
+                <div class="postal-panel-header postal-acc__header" data-action="acc-collapse">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-gear" aria-hidden="true"></i>
+                        <span data-i18n="sectionTplSettings">Ajustes de Plantilla</span>
+                    </h4>
+                    <div style="display: flex; gap: 6px; margin-left: auto">
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-template-settings"
+                            title="Restablecer ajustes"
+                            data-i18n-title="tipResetTplSettings"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                    <span class="postal-acc__chevron">
+                        <svg width="12" height="12"><use href="#icon-chevron-right" /></svg>
+                    </span>
+                </div>
+                <!-- 2 conmutadores (flip-toggle compartido): izq. Horizontal↔Vertical, der. Todo↔Solo diseño.
+                             La etiqueta la gestiona _syncTemplate*UI en postal-ui (texto + data-i18n según el estado). -->
+                <div class="tpl-settings-grid">
+                    <div class="tpl-settings-row">
+                        <button
+                            type="button"
+                            class="edt-flip"
+                            id="tplOrientToggle"
+                            data-flip
+                            data-action="toggle-template-orientation"
+                            aria-pressed="false"
+                            aria-label="Orientación de las plantillas"
+                        >
+                            <span class="edt-flip__label" data-i18n="tplOrientHoriz">Horizontal</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="edt-flip"
+                            id="tplApplyToggle"
+                            data-flip
+                            data-action="toggle-template-apply-mode"
+                            aria-pressed="false"
+                            aria-label="Qué aplicar de la plantilla"
+                        >
+                            <span class="edt-flip__label" data-i18n="tplApplyAll">Todo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="postal-panel__body gallery-scrollable-area" style="padding: 12px; margin: 0 -12px">
+                <!-- ── HORIZONTAL ── -->
+                <div class="gallery-group expanded" data-orientation="horizontal" data-group-name="naturaleza">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🌿</span>
+                        <span class="name" data-i18n="tplGrpNat">Naturaleza</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="nat-h"></div></div>
+                </div>
+                <div class="gallery-group expanded" data-orientation="horizontal" data-group-name="viajes">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🌍</span>
+                        <span class="name" data-i18n="tplGrpVia">Viajes</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="via-h"></div></div>
+                </div>
+                <div class="gallery-group expanded" data-orientation="horizontal" data-group-name="estilo">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🎨</span>
+                        <span class="name" data-i18n="tplGrpEst">Estilo</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="est-h"></div></div>
+                </div>
+                <div class="gallery-group expanded" data-orientation="horizontal" data-group-name="japon">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🗾</span>
+                        <span class="name" data-i18n="tplGrpJap">Japón</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="jap-h"></div></div>
+                </div>
+                <!-- ── VERTICAL ── -->
+                <div class="gallery-group expanded" data-orientation="vertical" data-group-name="naturaleza">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🌿</span>
+                        <span class="name" data-i18n="tplGrpNat">Naturaleza</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="nat-v"></div></div>
+                </div>
+                <div class="gallery-group expanded" data-orientation="vertical" data-group-name="arte alma">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🖌️</span>
+                        <span class="name" data-i18n="tplGrpArt">Arte &amp; Alma</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="art-v"></div></div>
+                </div>
+                <div class="gallery-group expanded" data-orientation="vertical" data-group-name="japon">
+                    <div class="gallery-group-header" data-action="gallery-group-expand">
+                        <span class="emoji">🗾</span>
+                        <span class="name" data-i18n="tplGrpJap">Japón</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="gallery-group-content"><div class="templates-grid" data-tpl-group="jap-v"></div></div>
+                </div>
+            </div>
+
+            <div class="postal-panel__footer" style="flex-shrink: 0">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-templates">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-templates">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal de Exportación -->
+        <div
+            id="exportModal"
+            class="export-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Descargar postal"
+            aria-hidden="true"
+        >
+            <div class="export-modal">
+                <div class="export-modal-header">
+                    <h3 data-i18n="exportTitle">Descargar</h3>
+                    <button class="close-btn" data-action="toggle-export-modal" aria-label="Cerrar" data-i18n-aria="ariaCerrar">
+                        &times;
+                    </button>
+                </div>
+                <div class="export-modal-body">
+                    <p style="margin-bottom: 10px" data-i18n="exportQuality">Calidad de imagen:</p>
+                    <div class="quality-buttons">
+                        <button class="quality-btn" data-quality="3.131" data-calidad="baja" data-action="select-quality">
+                            <span class="q-label" data-i18n="qualityLow">Baja</span>
+                            <span class="q-desc">4 Mpx</span>
+                        </button>
+                        <button
+                            class="quality-btn active"
+                            data-quality="4.473"
+                            data-calidad="media"
+                            data-action="select-quality"
+                        >
+                            <span class="q-label" data-i18n="qualityMed">Media</span>
+                            <span class="q-desc">9 Mpx</span>
+                        </button>
+                        <button class="quality-btn" data-quality="6.262" data-calidad="alta" data-action="select-quality">
+                            <span class="q-label" data-i18n="qualityHigh">Alta</span>
+                            <span class="q-desc">18 Mpx</span>
+                        </button>
+                    </div>
+                    <p data-i18n="exportFormat">Selecciona el formato de descarga:</p>
+                    <div class="export-options">
+                        <button class="export-option-btn" data-action="export-image">
+                            <span class="icon"><i class="fas fa-image" aria-hidden="true"></i></span>
+                            <span class="text" data-i18n="exportImage">Imagen (JPG)</span>
+                            <span class="subtext" data-i18n="exportImageSub">Mejor para compartir en redes</span>
+                        </button>
+                        <button class="export-option-btn" data-action="export-pdf">
+                            <span class="icon"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                            <span class="text" data-i18n="exportPdf">Documento (PDF)</span>
+                            <span class="subtext" data-i18n="exportPdfSub">Mejor para imprimir</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel "Mis postales": galería de diseños guardados + compartir por código (Roadmap #3) -->
+        <div
+            id="postal-panel-guardados"
+            class="postal-panel"
+            role="complementary"
+            aria-label="Mis postales guardadas"
+            data-i18n-aria="ariaGuardadosPanel"
+            style="display: flex; flex-direction: column; overflow-y: hidden"
+        >
+            <div class="postal-panel__header" style="flex-shrink: 0">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-floppy-disk" aria-hidden="true"></i>
+                    <span data-i18n="panelSavedTitle">Mis Postales Guardadas</span>
+                </h3>
+            </div>
+            <!-- Barra superior fija (siempre visible): Compartir (izq, copia el código del diseño
+                         actual) + Añadir código (der). Guardar diseño vive ahora en la tarjeta "+" anclada
+                         en la cuadrícula. Chrome compartido .edt-saved-* (components/widgets/saved-panel). -->
+            <div class="edt-saved-topbar" style="flex-shrink: 0">
+                <button
+                    type="button"
+                    class="edt-saved-btn edt-saved-btn--primary"
+                    data-action="saved-share-current"
+                    title="Copiar el código del diseño actual"
+                    data-i18n-title="savedShareTip"
+                >
+                    <i class="fas fa-share-nodes" aria-hidden="true"></i>
+                    <span data-i18n="savedShare">Compartir</span>
+                </button>
+                <button type="button" class="edt-saved-btn" data-action="saved-open-import">
+                    <i class="fas fa-code" aria-hidden="true"></i>
+                    <span data-i18n="savedAddCode">Añadir código</span>
+                </button>
+            </div>
+            <!-- Centro scrolleable: cuadrícula de diseños guardados (2 por fila, cuadrados) -->
+            <div id="postal-saved-list" class="edt-saved-grid"></div>
+            <div class="postal-panel__footer" style="flex-shrink: 0">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-guardados">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-guardados">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal "Añadir desde código": chrome de diálogo COMPARTIDO .edt-dlg-*
+                     (components/widgets/dialog, extraído del antiguo clone-confirm) -->
+        <div
+            id="postal-saved-import-modal"
+            class="edt-dlg-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="postal-saved-import-title"
+            aria-hidden="true"
+        >
+            <div class="edt-dlg">
+                <div class="edt-dlg__header">
+                    <span class="edt-dlg__icon"><i class="fas fa-code" aria-hidden="true"></i></span>
+                    <h3 id="postal-saved-import-title" data-i18n="savedImportTitle">Añadir desde código</h3>
+                </div>
+                <div class="edt-dlg__body">
+                    <label class="edt-saved-paste-label" for="postal-saved-paste" data-i18n="savedPasteLabel">
+                        Pega el código de una postal: se aplicará al diseño actual (podrás guardarla con «+ Guardar diseño»).
+                    </label>
+                    <textarea
+                        id="postal-saved-paste"
+                        class="edt-saved-paste"
+                        rows="4"
+                        spellcheck="false"
+                        placeholder="Pega el código aquí…"
+                        data-i18n="savedPastePlaceholder"
+                    ></textarea>
+                </div>
+                <div class="edt-dlg__footer">
+                    <button type="button" class="edt-action edt-action--cancel" data-action="saved-close-import">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <span data-i18n="btnCancel">Cancelar</span>
+                    </button>
+                    <button type="button" class="edt-action edt-action--save" data-action="saved-import-code">
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span data-i18n="savedImport">Añadir</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal "Compartir diseño": muestra el código del diseño ACTUAL para copiarlo
+                     (chrome compartido .edt-dlg-*). Copiar copia al portapapeles y cierra. -->
+        <div
+            id="postal-saved-share-modal"
+            class="edt-dlg-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="postal-saved-share-title"
+            aria-hidden="true"
+        >
+            <div class="edt-dlg">
+                <div class="edt-dlg__header">
+                    <span class="edt-dlg__icon"><i class="fas fa-share-nodes" aria-hidden="true"></i></span>
+                    <h3 id="postal-saved-share-title" data-i18n="savedShareTitle">Compartir diseño</h3>
+                </div>
+                <div class="edt-dlg__body">
+                    <label class="edt-saved-paste-label" for="postal-saved-share-code" data-i18n="savedShareLabel">
+                        Este es el código del diseño actual. Cópialo para compartirlo: pegándolo en «Añadir código» se recupera
+                        la postal.
+                    </label>
+                    <textarea
+                        id="postal-saved-share-code"
+                        class="edt-saved-paste"
+                        rows="4"
+                        spellcheck="false"
+                        readonly
+                    ></textarea>
+                </div>
+                <div class="edt-dlg__footer">
+                    <button type="button" class="edt-action edt-action--cancel" data-action="saved-close-share">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <span data-i18n="btnCancel">Cancelar</span>
+                    </button>
+                    <button type="button" class="edt-saved-btn edt-saved-btn--blue" data-action="saved-copy-share">
+                        <i class="fas fa-copy" aria-hidden="true"></i>
+                        <span data-i18n="savedShareCopy">Copiar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel: Más — accesos agrupados de la bottom bar.
+                     Acciones INMEDIATAS (sin draft): reutiliza el sistema .postal-panel para
+                     heredar el bottom sheet, la exclusividad y el cierre por Escape/click-fuera. -->
+        <div
+            class="postal-panel"
+            id="postal-panel-mas"
+            role="complementary"
+            aria-label="Más opciones"
+            data-i18n-aria="ariaMasPanel"
+        >
+            <div class="postal-panel__header">
+                <h3 class="postal-panel__title"><span data-i18n="masTitle">Más opciones</span></h3>
+            </div>
+            <!-- Orden móvil (reorg): Config, Textos (deshabilitado), Diseño (deshabilitado), Galería,
+                         Descargar, Restaurar todo. Idioma/Plantillas/Guardados van en la barra. Textos y
+                         Diseño están deshabilitados en móvil: al tocar avisan "solo escritorio" (toast). -->
+            <div class="postal-mas__list">
+                <button type="button" class="postal-mas__row" data-action="toggle-panel" data-panel="config">
+                    <i class="fas fa-sliders" aria-hidden="true"></i>
+                    <span data-i18n="lblConfig">Config</span>
+                </button>
+                <button type="button" class="postal-mas__row postal-mas__row--desktop-only" data-action="desktop-only">
+                    <i class="fas fa-font" aria-hidden="true"></i>
+                    <span data-i18n="lblTextos">Textos</span>
+                </button>
+                <button type="button" class="postal-mas__row postal-mas__row--desktop-only" data-action="desktop-only">
+                    <i class="fas fa-palette" aria-hidden="true"></i>
+                    <span data-i18n="lblDiseno">Diseño</span>
+                </button>
+                <button type="button" class="postal-mas__row" data-action="toggle-panel" data-panel="guardados">
+                    <i class="fas fa-floppy-disk" aria-hidden="true"></i>
+                    <span data-i18n="lblGuardados">Guardadas</span>
+                </button>
+                <button type="button" class="postal-mas__row" data-action="toggle-export-modal">
+                    <i class="fas fa-download" aria-hidden="true"></i>
+                    <span data-i18n="lblDescargar">Descargar</span>
+                </button>
+                <button type="button" class="postal-mas__row" data-action="restore-all">
+                    <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                    <span data-i18n="lblRestaurarTodo">Restaurar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- designsDropdown: div vacío para compatibilidad JS legacy -->
+        <div class="designs-dropdown" id="designsDropdown" style="display: none" aria-hidden="true"></div>
+
+        <!-- Panel: Config (página + espaciado + márgenes) -->
+        <div
+            id="postal-panel-config"
+            class="postal-panel"
+            role="complementary"
+            aria-label="Configuración de página"
+            data-i18n-aria="ariaConfigPanel"
+        >
+            <div class="postal-panel__header">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-sliders" aria-hidden="true"></i>
+                    <span data-i18n="panelConfigTitle">Configuración</span>
+                </h3>
+            </div>
+
+            <!-- Página - ESPAÑOL -->
+            <div id="designPageES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-file-lines" aria-hidden="true"></i>
+                        <span data-i18n="sectionPageES">Página 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-page"
+                        data-lang="ES"
+                        title="Restablecer página"
+                        data-i18n-title="tipResetPage"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageSizeSelectES" data-i18n="lblSize">Tamaño</label>
+                        <select id="pageSizeSelectES" class="postal-ss">
+                            <option value="a5">A5</option>
+                            <option value="a4">A4</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageOrientationSelectES" data-i18n="lblOrientation">Orientación</label>
+                        <select id="pageOrientationSelectES" class="postal-ss">
+                            <option value="portrait" data-i18n="valVertical">Vertical</option>
+                            <option value="landscape" data-i18n="valHorizontal">Horizontal</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Filtros por capa: MOVIDOS al panel Diseño -->
+                <!-- Color de fondo (última fila, abajo) -->
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageColorInputES" data-i18n="lblBgColor">Color de fondo</label>
+                        <input type="color" id="pageColorInputES" value="#ffffff" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Página - JAPONÉS -->
+            <div id="designPageJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-file-lines" aria-hidden="true"></i>
+                        <span data-i18n="sectionPageJA">Página 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-page"
+                        data-lang="JA"
+                        title="Restablecer página"
+                        data-i18n-title="tipResetPage"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageSizeSelectJA" data-i18n="lblSize">Tamaño</label>
+                        <select id="pageSizeSelectJA" class="postal-ss">
+                            <option value="a5">A5</option>
+                            <option value="a4">A4</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageOrientationSelectJA" data-i18n="lblOrientation">Orientación</label>
+                        <select id="pageOrientationSelectJA" class="postal-ss">
+                            <option value="portrait" data-i18n="valVertical">Vertical</option>
+                            <option value="landscape" data-i18n="valHorizontal">Horizontal</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Filtros por capa: MOVIDOS al panel Diseño -->
+                <!-- Color de fondo (última fila, abajo) -->
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="pageColorInputJA" data-i18n="lblBgColor">Color de fondo</label>
+                        <input type="color" id="pageColorInputJA" value="#ffffff" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Espaciado - ESPAÑOL -->
+            <div id="designSpacingES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-text-height" aria-hidden="true"></i>
+                        <span data-i18n="sectionSpacingES">Espaciado 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-spacing"
+                        data-lang="ES"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="lineHeightInputES" data-i18n="lblLineHeight">Interlineado</label>
+                        <input type="number" id="lineHeightInputES" min="1" max="3" step="0.1" value="1.5" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="subtitleSpacingInputES" data-i18n="lblBeforeSubtitle">Antes subtítulo</label>
+                        <input type="number" id="subtitleSpacingInputES" min="0" max="20" step="1" value="5" />
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="paragraphMarginInputES" data-i18n="lblBeforeParagraph">Antes párrafos</label>
+                        <input type="number" id="paragraphMarginInputES" min="0" max="50" step="1" value="0" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="signatureSpacingInputES" data-i18n="lblBeforeSignature">Antes firma</label>
+                        <input type="number" id="signatureSpacingInputES" min="0" max="50" step="1" value="10" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Márgenes - ESPAÑOL -->
+            <div id="designMarginsES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-vector-square" aria-hidden="true"></i>
+                        <span data-i18n="sectionMarginsES">Márgenes 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-margins"
+                        data-lang="ES"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginTopInputES" data-i18n="lblTop">Superior</label>
+                        <input type="number" id="marginTopInputES" min="0" max="150" step="1" value="15" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginBottomInputES" data-i18n="lblBottom">Inferior</label>
+                        <input type="number" id="marginBottomInputES" min="0" max="150" step="1" value="15" />
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginLeftInputES" data-i18n="lblLeft">Izquierdo</label>
+                        <input type="number" id="marginLeftInputES" min="0" max="150" step="1" value="10" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginRightInputES" data-i18n="lblRight">Derecho</label>
+                        <input type="number" id="marginRightInputES" min="0" max="150" step="1" value="15" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Espaciado - JAPONÉS -->
+            <div id="designSpacingJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-text-height" aria-hidden="true"></i>
+                        <span data-i18n="sectionSpacingJA">Espaciado 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-spacing"
+                        data-lang="JA"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="lineHeightInputJA" data-i18n="lblLineHeight">Interlineado</label>
+                        <input type="number" id="lineHeightInputJA" min="1" max="3" step="0.1" value="1.5" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="subtitleSpacingInputJA" data-i18n="lblBeforeSubtitle">Antes subtítulo</label>
+                        <input type="number" id="subtitleSpacingInputJA" min="0" max="20" step="1" value="6" />
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="paragraphMarginInputJA" data-i18n="lblBeforeParagraph">Antes párrafos</label>
+                        <input type="number" id="paragraphMarginInputJA" min="0" max="50" step="1" value="0" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="signatureSpacingInputJA" data-i18n="lblBeforeSignature">Antes firma</label>
+                        <input type="number" id="signatureSpacingInputJA" min="0" max="50" step="1" value="0" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Márgenes - JAPONÉS -->
+            <div id="designMarginsJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-vector-square" aria-hidden="true"></i>
+                        <span data-i18n="sectionMarginsJA">Márgenes 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-margins"
+                        data-lang="JA"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginTopInputJA" data-i18n="lblTop">Superior</label>
+                        <input type="number" id="marginTopInputJA" min="0" max="150" step="1" value="15" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginBottomInputJA" data-i18n="lblBottom">Inferior</label>
+                        <input type="number" id="marginBottomInputJA" min="0" max="150" step="1" value="15" />
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top: 12px">
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginLeftInputJA" data-i18n="lblLeft">Izquierdo</label>
+                        <input type="number" id="marginLeftInputJA" min="0" max="150" step="1" value="10" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0">
+                        <label for="marginRightInputJA" data-i18n="lblRight">Derecho</label>
+                        <input type="number" id="marginRightInputJA" min="0" max="150" step="1" value="10" />
+                    </div>
+                </div>
+            </div>
+            <div class="postal-panel__reset-row">
+                <button
+                    type="button"
+                    class="edt-action edt-action--translate"
+                    data-action="translate-all"
+                    title="Regenerar el japonés traduciendo todo el español"
+                    data-i18n-title="tipTranslateAll"
+                >
+                    <i class="fas fa-language" aria-hidden="true"></i>
+                    <span data-i18n="tplTranslateAll">Traducir</span>
+                </button>
+                <button type="button" class="edt-action edt-action--restore" data-action="restore-all">
+                    <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                    <span data-i18n="lblRestaurarTodo">Restaurar</span>
+                </button>
+            </div>
+            <div class="postal-panel__footer">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-config">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-config">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel: Texto (tamaño, colores, líneas) -->
+        <div
+            id="postal-panel-texto"
+            class="postal-panel"
+            role="complementary"
+            aria-label="Estilos de texto"
+            data-i18n-aria="ariaEstilosTexto"
+        >
+            <div class="postal-panel__header">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-font" aria-hidden="true"></i>
+                    <span data-i18n="panelTextsTitle">Textos</span>
+                </h3>
+            </div>
+
+            <!-- Tamaño y Tipografía - ESPAÑOL -->
+            <div id="designTextSizeES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-font" aria-hidden="true"></i>
+                        <span data-i18n="sectionTypographyES">Tamaño y Tipografía 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-text-sizes"
+                        data-lang="ES"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row typography-row-1">
+                    <div class="form-group">
+                        <label for="h1SizeInputES" data-i18n="lblTitle">Título</label>
+                        <input type="number" id="h1SizeInputES" min="10" max="50" step="1" value="22" />
+                    </div>
+                    <div class="form-group">
+                        <label for="h3SizeInputES" data-i18n="lblSubtitle">Subtítulo</label>
+                        <input type="number" id="h3SizeInputES" min="8" max="30" step="1" value="13" />
+                    </div>
+                </div>
+                <div class="form-row typography-row-2">
+                    <div class="form-group">
+                        <label for="pSizeInputES" data-i18n="lblParagraph">Párrafo</label>
+                        <input type="number" id="pSizeInputES" min="8" max="30" step="0.5" value="11.5" />
+                    </div>
+                    <div class="form-group">
+                        <label for="signatureSizeInputES" data-i18n="lblSignature">Firma</label>
+                        <input type="number" id="signatureSizeInputES" min="8" max="30" step="0.5" value="12" />
+                    </div>
+                </div>
+                <div class="form-row typography-row-3">
+                    <div class="form-group form-group--full">
+                        <label for="fontFamilySelectES" data-i18n="lblFont">Tipografía</label>
+                        <select id="fontFamilySelectES" class="postal-ss" data-ss-font-preview>
+                            <optgroup label="Español (Simple)" data-i18n="optFontES_Simple">
+                                <option value="'Noto Serif', serif">Noto Serif</option>
+                                <option value="'Merriweather', serif">Merriweather</option>
+                                <option value="'Playfair Display', serif">Playfair Display</option>
+                            </optgroup>
+                            <optgroup label="Español (Bold)" data-i18n="optFontES_Bold">
+                                <option value="'Roboto', sans-serif">Roboto</option>
+                                <option value="'Lato', sans-serif">Lato</option>
+                                <option value="'Open Sans', sans-serif">Open Sans</option>
+                            </optgroup>
+                            <optgroup label="Español (A mano)" data-i18n="optFontES_Hand">
+                                <option value="'Dancing Script', cursive">Dancing Script</option>
+                                <option value="'Indie Flower', cursive">Indie Flower</option>
+                                <option value="'Pacifico', cursive">Pacifico</option>
+                            </optgroup>
+                            <optgroup label="Español (Otros)" data-i18n="optFontES_Other">
+                                <option value="'Courier Prime', monospace">Courier Prime</option>
+                                <option value="'Henny Penny', cursive">Henny Penny</option>
+                                <option value="'Creepster', cursive">Creepster</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colores de Texto - ESPAÑOL -->
+            <div id="designTextColorsES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-palette" aria-hidden="true"></i>
+                        <span data-i18n="sectionTextColorsES">Colores de Texto 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-text-colors"
+                        data-lang="ES"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="titleColorInputES" data-i18n="lblColorTitle">Título</label>
+                        <input type="color" id="titleColorInputES" value="#1d1d1d" />
+                    </div>
+                    <div class="form-group">
+                        <label for="subtitleColorInputES" data-i18n="lblColorSubtitle">Subtítulos</label>
+                        <input type="color" id="subtitleColorInputES" value="#1d1d1d" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="paragraphColorInputES" data-i18n="lblColorParagraph">Párrafos</label>
+                        <input type="color" id="paragraphColorInputES" value="#2d2d2d" />
+                    </div>
+                    <div class="form-group">
+                        <label for="signatureColorInputES" data-i18n="lblColorSignature">Firma</label>
+                        <input type="color" id="signatureColorInputES" value="#444444" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Líneas Decorativas - ESPAÑOL -->
+            <div id="designTextLinesES" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-grip-lines" aria-hidden="true"></i>
+                        <span data-i18n="sectionLinesES">Líneas Decorativas 🇪🇸</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-decorative-lines"
+                        data-lang="ES"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="titleLineColorES" data-i18n="lblLineColorTitle">Color título</label>
+                        <input type="color" id="titleLineColorES" value="#333333" />
+                    </div>
+                    <div class="form-group">
+                        <label for="titleLineWidthES" data-i18n="lblThickness">Grosor</label>
+                        <input type="number" id="titleLineWidthES" min="0" max="10" step="1" value="2" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subtitleLineColorES" data-i18n="lblLineColorSubtitle">Color subtítulos</label>
+                        <input type="color" id="subtitleLineColorES" value="#454545" />
+                    </div>
+                    <div class="form-group">
+                        <label for="subtitleLineWidthES" data-i18n="lblThickness">Grosor</label>
+                        <input type="number" id="subtitleLineWidthES" min="0" max="10" step="1" value="0" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tamaño y Tipografía - JAPONÉS -->
+            <div id="designTextSizeJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-font" aria-hidden="true"></i>
+                        <span data-i18n="sectionTypographyJA">Tamaño y Tipografía 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-text-sizes"
+                        data-lang="JA"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row typography-row-1">
+                    <div class="form-group">
+                        <label for="h1SizeInputJA" data-i18n="lblTitle">Título</label>
+                        <input type="number" id="h1SizeInputJA" min="10" max="50" step="1" value="26" />
+                    </div>
+                    <div class="form-group">
+                        <label for="h3SizeInputJA" data-i18n="lblSubtitle">Subtítulo</label>
+                        <input type="number" id="h3SizeInputJA" min="8" max="30" step="1" value="16" />
+                    </div>
+                </div>
+                <div class="form-row typography-row-2">
+                    <div class="form-group">
+                        <label for="pSizeInputJA" data-i18n="lblParagraph">Párrafo</label>
+                        <input type="number" id="pSizeInputJA" min="8" max="30" step="0.5" value="12.5" />
+                    </div>
+                    <div class="form-group">
+                        <label for="signatureSizeInputJA" data-i18n="lblSignature">Firma</label>
+                        <input type="number" id="signatureSizeInputJA" min="8" max="30" step="0.5" value="12.5" />
+                    </div>
+                </div>
+                <div class="form-row typography-row-3">
+                    <div class="form-group form-group--full">
+                        <label for="fontFamilySelectJA" data-i18n="lblFont">Tipografía</label>
+                        <select id="fontFamilySelectJA" class="postal-ss" data-ss-font-preview>
+                            <optgroup label="Japonés (Simple)" data-i18n="optFontJA_Simple">
+                                <option value="'Noto Serif JP', serif" data-i18n="fontNotoSerifJP">Noto Serif JP</option>
+                                <option value="'Kaisei Decol', serif" data-i18n="fontKaiseiDecol">Kaisei Decol</option>
+                                <option value="'Shippori Mincho', serif" data-i18n="fontShipporiMincho">Shippori Mincho</option>
+                            </optgroup>
+                            <optgroup label="Japonés (Bold)" data-i18n="optFontJA_Bold">
+                                <option value="'Zen Kaku Gothic New', sans-serif" data-i18n="fontZenKakuGothicNew">
+                                    Zen Kaku Gothic New
+                                </option>
+                            </optgroup>
+                            <optgroup label="Japonés (A mano)" data-i18n="optFontJA_Hand">
+                                <option value="'Yuji Syuku', serif" data-i18n="fontYujiSyuku">Yuji Syuku</option>
+                            </optgroup>
+                            <optgroup label="Japonés (Otros)" data-i18n="optFontJA_Other">
+                                <option value="'DotGothic16', sans-serif" data-i18n="fontDotGothic16">DotGothic16</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colores de Texto - JAPONÉS -->
+            <div id="designTextColorsJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-palette" aria-hidden="true"></i>
+                        <span data-i18n="sectionTextColorsJA">Colores de Texto 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-text-colors"
+                        data-lang="JA"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="titleColorInputJA" data-i18n="lblColorTitle">Título</label>
+                        <input type="color" id="titleColorInputJA" value="#000000" />
+                    </div>
+                    <div class="form-group">
+                        <label for="subtitleColorInputJA" data-i18n="lblColorSubtitle">Subtítulos</label>
+                        <input type="color" id="subtitleColorInputJA" value="#000000" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="paragraphColorInputJA" data-i18n="lblColorParagraph">Párrafos</label>
+                        <input type="color" id="paragraphColorInputJA" value="#1d1d1d" />
+                    </div>
+                    <div class="form-group">
+                        <label for="signatureColorInputJA" data-i18n="lblColorSignature">Firma</label>
+                        <input type="color" id="signatureColorInputJA" value="#1d1d1d" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Líneas Decorativas - JAPONÉS -->
+            <div id="designTextLinesJA" class="svg-controls-panel postal-panel__section" style="display: none">
+                <div class="postal-panel-header">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-grip-lines" aria-hidden="true"></i>
+                        <span data-i18n="sectionLinesJA">Líneas Decorativas 🇯🇵</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-decorative-lines"
+                        data-lang="JA"
+                        title="Restablecer"
+                        data-i18n-title="tipReset"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="titleLineColorJA" data-i18n="lblLineColorTitle">Color título</label>
+                        <input type="color" id="titleLineColorJA" value="#212121" />
+                    </div>
+                    <div class="form-group">
+                        <label for="titleLineWidthJA" data-i18n="lblThickness">Grosor</label>
+                        <input type="number" id="titleLineWidthJA" min="0" max="10" step="1" value="3" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subtitleLineColorJA" data-i18n="lblLineColorSubtitle">Color subtítulos</label>
+                        <input type="color" id="subtitleLineColorJA" value="#454545" />
+                    </div>
+                    <div class="form-group">
+                        <label for="subtitleLineWidthJA" data-i18n="lblThickness">Grosor</label>
+                        <input type="number" id="subtitleLineWidthJA" min="0" max="10" step="1" value="2" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="postal-panel__footer">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-direct-edit">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-direct-edit">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel: Imagen (SVG controls) -->
+        <div
+            id="postal-panel-imagen"
+            class="postal-panel"
+            role="complementary"
+            aria-label="Controles de imagen"
+            data-i18n-aria="ariaControlesImagen"
+        >
+            <div class="postal-panel__header">
+                <h3 class="postal-panel__title">
+                    <i class="fas fa-palette" aria-hidden="true"></i>
+                    <span data-i18n="panelDesignTitle">Diseño</span>
+                </h3>
+            </div>
+
+            <!-- ACORDEÓN 1: Capas -->
+            <div id="designImagenSection" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header postal-acc__header" data-action="acc-collapse">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-layer-group" aria-hidden="true"></i>
+                        <span data-i18n="sectionLayers">Capas</span>
+                    </h4>
+                    <div style="display: flex; gap: 6px; margin-left: auto">
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-all-layers"
+                            title="Restablecer ambas capas"
+                            data-i18n-title="tipResetBothLayers"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                    <span class="postal-acc__chevron">
+                        <svg width="12" height="12"><use href="#icon-chevron-right" /></svg>
+                    </span>
+                </div>
+
+                <!-- Gestor de capas: selector / visibilidad / reset -->
+                <div class="layer-manager">
+                    <div class="layer-row" data-gallery="1">
+                        <button
+                            type="button"
+                            class="layer-num"
+                            data-action="toggle-layer-order"
+                            data-gallery="1"
+                            title="Cambiar orden de capas"
+                            data-i18n-title="tipLayerOrder"
+                            aria-label="Cambiar orden de capas"
+                            data-i18n-aria="ariaLayerOrder"
+                        >
+                            1
+                        </button>
+                        <button
+                            class="layer-select-btn"
+                            data-action="switch-design-panel-gallery"
+                            data-gallery="1"
+                            title="Editar capa de estampado"
+                            data-i18n-title="tipEditStampLayer"
+                        >
+                            <span class="layer-name" data-i18n="layer1Name">Líneas y Vectores</span>
+                        </button>
+                        <button
+                            class="layer-vis-btn is-on"
+                            data-action="toggle-layer-vis"
+                            data-gallery="1"
+                            title="Mostrar/ocultar capa 1"
+                            data-i18n-title="tipToggleLayer1"
+                            aria-label="Visibilidad capa 1"
+                            data-i18n-aria="ariaLayer1Vis"
+                        >
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-svg-params"
+                            title="Restablecer imagen"
+                            data-i18n-title="tipResetImage"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                    <div class="layer-row is-editing" data-gallery="2">
+                        <button
+                            type="button"
+                            class="layer-num"
+                            data-action="toggle-layer-order"
+                            data-gallery="2"
+                            title="Cambiar orden de capas"
+                            data-i18n-title="tipLayerOrder"
+                            aria-label="Cambiar orden de capas"
+                            data-i18n-aria="ariaLayerOrder"
+                        >
+                            2
+                        </button>
+                        <button
+                            class="layer-select-btn"
+                            data-action="switch-design-panel-gallery"
+                            data-gallery="2"
+                            title="Editar capa de ilustración"
+                            data-i18n-title="tipEditIllusLayer"
+                        >
+                            <span class="layer-name" data-i18n="layer2Name">Ilustraciones</span>
+                        </button>
+                        <button
+                            class="layer-vis-btn is-on"
+                            data-action="toggle-layer-vis"
+                            data-gallery="2"
+                            title="Mostrar/ocultar capa 2"
+                            data-i18n-title="tipToggleLayer2"
+                            aria-label="Visibilidad capa 2"
+                            data-i18n-aria="ariaLayer2Vis"
+                        >
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="panel-icon-btn action-reset-all"
+                            data-action="reset-svg-params"
+                            title="Restablecer imagen"
+                            data-i18n-title="tipResetImage"
+                        >
+                            <svg width="14" height="14" aria-hidden="true"><use href="#icon-reset" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Indicador del diseño activo + navegación (sin buscador) (3.6.2) -->
+                <div class="layer-nav-row">
+                    <div class="design-current-display" id="designCurrentDisplay">
+                        <span class="number selected-design-number" id="selectedDesignNumber">1</span>
+                        <span class="name selected-design-name" id="selectedDesignName">—</span>
+                    </div>
+                    <button
+                        type="button"
+                        class="panel-icon-btn action-nav"
+                        data-action="prev-design"
+                        title="Diseño anterior"
+                        data-i18n-title="tipPrevDesign"
+                    >
+                        <svg width="14" height="14" aria-hidden="true"><use href="#icon-chevron-left" /></svg>
+                    </button>
+                    <button
+                        type="button"
+                        class="panel-icon-btn action-nav"
+                        data-action="next-design"
+                        title="Diseño siguiente"
+                        data-i18n-title="tipNextDesign"
+                    >
+                        <svg width="14" height="14" aria-hidden="true"><use href="#icon-chevron-right" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ACORDEÓN 2: Ajustes de Capa -->
+            <div id="designAjustesSection" class="svg-controls-panel postal-panel__section">
+                <div class="postal-panel-header postal-acc__header" data-action="acc-collapse">
+                    <h4 class="postal-panel-section-title">
+                        <i class="fas fa-sliders" aria-hidden="true"></i>
+                        <span data-i18n="layerSettings">Ajustes de Capa</span>
+                    </h4>
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        data-action="reset-svg-params"
+                        title="Restablecer capa"
+                        data-i18n-title="tipResetLayer"
+                    >
+                        <svg width="16" height="16" aria-hidden="true"><use href="#icon-reset" /></svg>
+                    </button>
+                    <span class="postal-acc__chevron">
+                        <svg width="12" height="12"><use href="#icon-chevron-right" /></svg>
+                    </span>
+                </div>
+
+                <div class="svg-control-row">
+                    <div class="svg-control-header">
+                        <label for="svgOpacityInput" data-i18n="lblOpacity">Opacidad</label>
+                        <span class="slider-value" id="svgOpacityValue">100%</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="svgOpacityInput" min="0" max="100" value="100" />
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgOpacityInput"
+                            data-delta="-1"
+                            aria-label="Disminuir"
+                            data-i18n-aria="ariaDecrease"
+                        >
+                            −
+                        </button>
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgOpacityInput"
+                            data-delta="1"
+                            aria-label="Aumentar"
+                            data-i18n-aria="ariaIncrease"
+                        >
+                            +
+                        </button>
+                    </div>
+                </div>
+                <div class="svg-control-row">
+                    <div class="svg-control-header">
+                        <label for="svgScaleInput" data-i18n="lblScale">Escala</label>
+                        <span class="slider-value" id="svgScaleValue">100%</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="svgScaleInput" min="1" max="500" value="100" />
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgScaleInput"
+                            data-delta="-1"
+                            aria-label="Disminuir"
+                            data-i18n-aria="ariaDecrease"
+                        >
+                            −
+                        </button>
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgScaleInput"
+                            data-delta="1"
+                            aria-label="Aumentar"
+                            data-i18n-aria="ariaIncrease"
+                        >
+                            +
+                        </button>
+                    </div>
+                </div>
+                <div class="svg-control-row">
+                    <div class="svg-control-header">
+                        <label for="svgPosXInput" data-i18n="lblPosX">Posición X</label>
+                        <span class="slider-value" id="svgPosXValue">0mm</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="svgPosXInput" min="-500" max="500" value="0" />
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgPosXInput"
+                            data-delta="-1"
+                            aria-label="Disminuir"
+                            data-i18n-aria="ariaDecrease"
+                        >
+                            ←
+                        </button>
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgPosXInput"
+                            data-delta="1"
+                            aria-label="Aumentar"
+                            data-i18n-aria="ariaIncrease"
+                        >
+                            →
+                        </button>
+                    </div>
+                </div>
+                <div class="svg-control-row">
+                    <div class="svg-control-header">
+                        <label for="svgPosYInput" data-i18n="lblPosY">Posición Y</label>
+                        <span class="slider-value" id="svgPosYValue">0mm</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="svgPosYInput" min="-500" max="500" value="0" />
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgPosYInput"
+                            data-delta="1"
+                            aria-label="Aumentar"
+                            data-i18n-aria="ariaIncrease"
+                        >
+                            ↓
+                        </button>
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgPosYInput"
+                            data-delta="-1"
+                            aria-label="Disminuir"
+                            data-i18n-aria="ariaDecrease"
+                        >
+                            ↑
+                        </button>
+                    </div>
+                </div>
+                <div class="svg-control-row">
+                    <div class="svg-control-header">
+                        <label for="svgRotationInput" data-i18n="lblRotation">Rotación</label>
+                        <span class="slider-value" id="svgRotationValue">0°</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="svgRotationInput" min="-180" max="180" value="0" />
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgRotationInput"
+                            data-delta="-1"
+                            aria-label="Disminuir"
+                            data-i18n-aria="ariaDecrease"
+                        >
+                            −
+                        </button>
+                        <button
+                            type="button"
+                            class="adjust-btn"
+                            data-action="adjust-svg"
+                            data-param="svgRotationInput"
+                            data-delta="1"
+                            aria-label="Aumentar"
+                            data-i18n-aria="ariaIncrease"
+                        >
+                            +
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtro de la CAPA ACTIVA: selector
+                             único que sigue a la capa seleccionada, igual que opacidad/escala -->
+                <div class="svg-control-row svg-control-row--filter">
+                    <div class="svg-control-header">
+                        <label for="svgFilterSelect" data-i18n="lblLayerFilter">Filtro de capa</label>
+                    </div>
+                    <div class="svg-filter-line">
+                        <select id="svgFilterSelect" class="postal-ss">
+                            <option value="none" data-i18n="optOriginal">Original</option>
+                            <optgroup label="Clásicos" data-i18n="optClassics">
+                                <option value="grayscale" data-i18n="optBW">B&amp;W</option>
+                                <option value="sepia" data-i18n="optSepia">Sepia</option>
+                                <option value="vintage" data-i18n="optVintage">Vintage</option>
+                            </optgroup>
+                            <optgroup label="Colores" data-i18n="optColors">
+                                <option value="blue" data-i18n="optBlue">Azul</option>
+                                <option value="cyan" data-i18n="optCyan">Cian</option>
+                                <option value="yellow" data-i18n="optYellow">Amarillo</option>
+                                <option value="red" data-i18n="optRed">Rojo</option>
+                                <option value="green" data-i18n="optGreen">Verde</option>
+                                <option value="orange" data-i18n="optOrange">Naranja</option>
+                                <option value="purple" data-i18n="optPurple">Morado</option>
+                                <option value="pink" data-i18n="optPink">Rosa</option>
+                                <option value="teal" data-i18n="optTeal">Turquesa</option>
+                            </optgroup>
+                            <optgroup label="Efectos" data-i18n="optEffects">
+                                <option value="warm" data-i18n="optWarm">Cálido</option>
+                                <option value="cool" data-i18n="optCool">Frío</option>
+                                <option value="high-contrast" data-i18n="optHighContrast">Alto contraste</option>
+                                <option value="low-contrast" data-i18n="optLowContrast">Bajo contraste</option>
+                                <option value="bright" data-i18n="optBright">Brillante</option>
+                                <option value="dark" data-i18n="optDark">Oscuro</option>
+                            </optgroup>
+                        </select>
+                        <button
+                            type="button"
+                            id="svgFlipBtn"
+                            class="svg-flip-btn"
+                            data-action="toggle-svg-flip"
+                            aria-pressed="false"
+                            title="Invertir horizontalmente"
+                            data-i18n-title="tipFlip"
+                        >
+                            <span data-i18n="btnInvertir">Invertir</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer: Guardar/Cancelar de la edición de imagen (dentro del panel) -->
+            <div class="postal-panel__footer">
+                <button type="button" class="edt-action edt-action--cancel" data-action="cancel-direct-edit">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span data-i18n="btnCancel">Cancelar</span>
+                </button>
+                <button type="button" class="edt-action edt-action--save" data-action="save-direct-edit">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span data-i18n="btnSave">Guardar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Contenedor principal con páginas -->
+        <div class="main-container">
+            <!-- Página JAPONESA (vertical) - oculta por defecto -->
+            <div id="pageJA" class="page svg-overlay" style="display: none">
+                <div class="deco-container deco-g2" id="decorationAreaG2JA"></div>
+                <div class="deco-container deco-g1" id="decorationAreaG1JA"></div>
+
+                <div class="content-wrapper">
+                    <!-- Renderizado dinámico por postal-sections.js -->
+                </div>
+            </div>
+
+            <!-- Página ESPAÑOLA (horizontal) -->
+            <div id="pageES" class="page svg-overlay landscape">
+                <div class="deco-container deco-g2" id="decorationAreaG2ES"></div>
+                <div class="deco-container deco-g1" id="decorationAreaG1ES"></div>
+
+                <div class="content-wrapper">
+                    <!-- Renderizado dinámico por postal-sections.js -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Confirmación Personalizado (chrome compartido .edt-dlg-*) -->
+        <div
+            id="cloneConfirmOverlay"
+            class="edt-dlg-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cloneConfirmTitle"
+            aria-hidden="true"
+        >
+            <div class="edt-dlg">
+                <div class="edt-dlg__header">
+                    <span class="edt-dlg__icon">
+                        <svg width="20" height="20" aria-hidden="true"><use href="#icon-clone" /></svg>
+                    </span>
+                    <h3 id="cloneConfirmTitle" data-i18n="cloneConfirmTitle">Copiar diseño</h3>
+                </div>
+                <div class="edt-dlg__body">
+                    <p id="cloneConfirmMessage"></p>
+                </div>
+                <div class="edt-dlg__footer">
+                    <button
+                        class="edt-action edt-action--cancel"
+                        id="cloneConfirmCancel"
+                        data-action="resolve-clone"
+                        data-confirm="false"
+                    >
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <span data-i18n="btnCancel">Cancelar</span>
+                    </button>
+                    <button
+                        class="edt-action edt-action--save"
+                        id="cloneConfirmAccept"
+                        data-action="resolve-clone"
+                        data-confirm="true"
+                    >
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span data-i18n="btnAceptar">Aceptar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pie: la licencia y el enlace al código -->
+        <div id="footer-placeholder">
+            <footer class="footer app-footer">
+                <span data-i18n="footerLicense">Software libre, con licencia AGPL-3.0.</span>
+                <a data-repo-link href="#" target="_blank" rel="noopener" data-i18n="headerSourceLabel">Código fuente</a>
+            </footer>
+        </div>
+
+        <script type="module" src="js/postal-controller.ts"></script>
+
+        <!-- La cabecera y el pie: el enlace al código y el permiso de traducción -->
+        <script type="module" src="/components/layout/app-header/app-header.ts"></script>
+    </body>
+</html>

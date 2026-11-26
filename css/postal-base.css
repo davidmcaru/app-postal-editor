@@ -1,0 +1,342 @@
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+    /* UI en Noto Serif (latina, ligera, ya cargada); Noto Serif JP queda solo como fallback
+       para glifos CJK → NO se descarga en sesiones en español. La postal JA usa su fuente
+       propia (font-family explícita en #pageJA), así que el japonés se ve igual. (B3-04) */
+    font-family: 'Noto Serif', 'Noto Serif JP', serif;
+    display: block;
+    min-height: 100vh;
+    overflow-y: auto;
+    opacity: 1;
+}
+
+/* Fade-in inicial del editor: componente global page-fade (page-preload/page-ready). */
+
+/*
+   BOTONES BASE
+   */
+
+.btn {
+    padding: 8px 16px;
+    border: 2px solid #e8ecef;
+    background: white;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #2c3e50;
+}
+
+.btn:hover {
+    background: #f8f9fa;
+    border-color: #cbd5e0;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.btn:active {
+    background: #e8f0fe !important;
+    color: #1a4d8c !important;
+    border-color: #c5d9f1 !important;
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.btn.active {
+    background: #2c2c2c;
+    color: white;
+    border-color: #2c2c2c;
+}
+
+/* La clase .panel-active la pone el JS mientras el panel está abierto */
+.btn.panel-active {
+    background: #e8f0fe !important;
+    color: #1a4d8c !important;
+    border-color: #c5d9f1 !important;
+}
+
+/* Cabecera de sección de panel: título a la izquierda + botón a la derecha */
+.postal-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.postal-panel-section-title {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #555;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Iconito ilustrativo junto al título de sección */
+.postal-panel-section-title i {
+    margin-right: 6px;
+    opacity: 0.8;
+    font-size: 0.95em;
+}
+
+/* Dentro de .postal-panel-header la fila ya trae su margin-bottom */
+.postal-panel-header .postal-panel-section-title {
+    margin: 0;
+}
+
+.form-group--full {
+    flex: 1;
+    grid-column: 1 / -1;
+}
+
+/* Modal de Exportación — z-index por ENCIMA de paneles (1010) y bottom bar móvil (1003):
+   con 1000 se abría invisible detrás del panel activo y la barra pisaba el botón PDF */
+.export-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1200;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+}
+
+.export-modal-overlay.active {
+    display: flex;
+}
+
+.export-modal {
+    background: white;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    animation: fadeInScale 0.3s ease-out;
+}
+
+.export-modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.export-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #333;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #999;
+    padding: 0;
+    line-height: 1;
+}
+
+.close-btn:hover {
+    color: #333;
+}
+
+.export-modal-body {
+    padding: 25px;
+}
+
+.export-modal-body p {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #666;
+    text-align: center;
+}
+
+.quality-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.quality-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 8px;
+    border: 2px solid #eee;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.quality-btn:hover {
+    border-color: #3498db;
+    background: #f8fbff;
+}
+
+.quality-btn.active {
+    border-color: #3498db;
+    background: #f8fbff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+}
+
+.quality-btn .q-label {
+    font-weight: 700;
+    color: #333;
+    font-size: 14px;
+}
+
+.quality-btn .q-desc {
+    font-size: 10px;
+    color: #888;
+    margin-top: 2px;
+}
+
+.export-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.export-option-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 10px;
+    border: 2px solid #eee;
+    border-radius: 12px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.export-option-btn:hover {
+    border-color: #3498db;
+    background: #f8fbff;
+    transform: translateY(-2px);
+}
+
+.export-option-btn .icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    /* Los iconos SVG usan stroke="currentColor" → fijamos el color del texto para que se
+       vean en claro (antes heredaban blanco = invisibles sobre el modal blanco). */
+    color: #333;
+}
+
+.export-option-btn .text {
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 5px;
+}
+
+.export-option-btn .subtext {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+}
+
+/* ── Modo oscuro del modal de exportar (chrome). El FOLIO no se oscurece: mantiene su
+   color propio; aquí solo oscurecemos el modal, que en claro es blanco. ── */
+.dark-mode .export-modal {
+    background: #1a1a1a;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+.dark-mode .export-modal-header {
+    border-bottom-color: #333;
+}
+.dark-mode .export-modal-header h3 {
+    color: #f0f0f0;
+}
+.dark-mode .close-btn {
+    color: #888;
+}
+.dark-mode .close-btn:hover {
+    color: #f0f0f0;
+}
+.dark-mode .export-modal-body p {
+    color: #b0b0b0;
+}
+.dark-mode .quality-btn,
+.dark-mode .export-option-btn {
+    background: #242424;
+    border-color: #333;
+}
+.dark-mode .quality-btn:hover,
+.dark-mode .quality-btn.active,
+.dark-mode .export-option-btn:hover {
+    border-color: #3498db;
+    background: #1e2a36;
+}
+.dark-mode .quality-btn .q-label,
+.dark-mode .export-option-btn .text,
+.dark-mode .export-option-btn .icon {
+    color: #f0f0f0;
+}
+.dark-mode .quality-btn .q-desc,
+.dark-mode .export-option-btn .subtext {
+    color: #999;
+}
+
+.export-option-btn .icon .fa-image {
+    color: var(--color-accent, #2570c2);
+}
+.export-option-btn .icon .fa-file-pdf {
+    color: #e74c3c;
+}
+
+/*
+   ANIMACIONES
+   */
+
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/*
+   ANIMACIONES ADICIONALES
+   */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* `slideInLeft` duplicado eliminado: ya está definido arriba (B1-07/08/09). */

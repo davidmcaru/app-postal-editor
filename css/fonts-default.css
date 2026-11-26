@@ -1,0 +1,35 @@
+/* ── POSTAL — Las dos letras con las que abre el editor: Noto Serif (castellano) y Noto Serif JP (japonés).
+   Los archivos están en `public/fonts/`. La normal de Noto Serif va con `block` porque es la letra de la
+   interfaz: mejor esperarla un instante que ver saltar todo el editor. ── */
+
+/* Noto Serif */
+@font-face {
+    font-family: 'Noto Serif';
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url(/fonts/NotoSerif-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Noto Serif';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/NotoSerif-Bold.woff2) format('woff2');
+}
+
+/* Noto Serif JP */
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(/fonts/NotoSerifJP-Regular.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(/fonts/NotoSerifJP-Bold.woff2) format('woff2');
+}

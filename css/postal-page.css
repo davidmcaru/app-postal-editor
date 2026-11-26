@@ -1,0 +1,517 @@
+/*
+   CONTENEDOR PRINCIPAL
+   */
+
+.main-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 60px 20px 80px;
+    gap: 10px;
+    margin-top: 0;
+    margin-left: 0;
+    min-height: 100vh;
+    overflow-y: auto; /* Permitir scroll vertical */
+    overflow-x: hidden;
+    box-sizing: border-box;
+    transition: margin-left 0.3s ease;
+}
+
+/* Los paneles flotan POR ENCIMA del folio: el contenido NO se
+   desplaza al abrir un panel, evitando la banda blanca lateral. En pantallas anchas
+   el folio (centrado) queda despejado del panel; al cerrar, se ve completo. */
+.main-container.panel-open {
+    margin-left: 0;
+}
+
+/*
+   PÁGINA BASE
+   */
+
+.page {
+    --page-bg: #ffffff;
+    background: var(--page-bg);
+    width: 148mm;
+    height: 210mm;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    box-sizing: border-box;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+    margin-bottom: 60px; /* Margen inferior para asegurar que se vea la sombra */
+
+    /* Escalar A5 vertical en escritorio para evitar que se corte */
+    transform: scale(0.85);
+    transform-origin: center top;
+
+    /* Escritura Vertical Japonesa (default) */
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+
+    padding: 15mm 10mm 15mm 45mm;
+}
+
+/*
+   VARIANTES DE TAMAÑO
+   */
+
+.page.a4 {
+    width: 210mm;
+    height: 297mm;
+    transform: scale(0.6);
+    transform-origin: center top;
+}
+
+/*
+   VARIANTES DE ORIENTACIÓN
+   */
+
+.page.landscape {
+    width: 210mm;
+    height: 148mm;
+    transform: scale(1);
+}
+
+.page.a4.landscape {
+    width: 297mm;
+    height: 210mm;
+    /* Escala base (tablet ≤1024 y respaldo); en escritorio se agranda más abajo */
+    transform: scale(0.7);
+    transform-origin: center top;
+}
+
+/*
+   ESCRITORIO (>1024px): A4 más grande para leer mejor.
+   Vertical y horizontal comparten la MISMA escala (mismo zoom del folio, solo
+   cambia la orientación) y el mismo transform-origin (center top) → el MARGEN
+   SUPERIOR es idéntico en ambos. El A4 horizontal cabe completo y queda más
+   grande que el A5; el A4 vertical es igual de grande pero más alto que la
+   ventana (requiere scroll). Tablet/móvil mantienen sus escalas en
+   postal-responsive.css; por eso esto va en min-width y no en la base.
+   */
+@media (min-width: 1025px) {
+    .page.a4,
+    .page.a4.landscape {
+        transform: scale(0.9);
+        transform-origin: center top;
+    }
+}
+
+/*
+   CONTENEDOR DE DECORACIÓN SVG
+   */
+
+.deco-container {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 45mm;
+    height: 100%;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 1;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* Orden de capas: G2 al fondo, G1 encima, texto encima de todo */
+.deco-container.deco-g2 {
+    z-index: 1;
+}
+.deco-container.deco-g1 {
+    z-index: 5;
+}
+
+/* Orden invertido (toggle de las badges 1/2 del panel Diseño): la ilustración (G2) pasa
+   ARRIBA y las líneas/vectores (G1) ABAJO. El texto (content-wrapper) sigue encima de todo. */
+body.layers-swapped .deco-container.deco-g1 {
+    z-index: 1;
+}
+body.layers-swapped .deco-container.deco-g2 {
+    z-index: 5;
+}
+
+.deco-container.grabbing {
+    cursor: grabbing;
+}
+
+.deco-container svg {
+    position: relative;
+    z-index: 1;
+}
+
+.deco-container img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left top; /* Alinear a la esquina superior izquierda */
+    opacity: 1;
+    transition: opacity 0.2s ease-in-out; /* Transición suave al cambiar imagen */
+}
+
+/* Flip horizontal (botón "Invertir"): se espeja la IMAGEN sobre su propio centro → conserva la
+   posición (espejar el contenedor la desplazaba, al ir la imagen anclada a la izquierda).
+   La 2ª regla sube la especificidad para ganar a #pageES/JA .deco-container img.gallery2-img
+   (que fija transform-origin: left center). */
+.deco-container.deco-flipped img,
+.deco-container.deco-flipped svg {
+    transform: scaleX(-1);
+    transform-origin: center center;
+}
+#pageES .deco-container.deco-flipped img.gallery2-img,
+#pageJA .deco-container.deco-flipped img.gallery2-img {
+    transform: scaleX(-1);
+    transform-origin: center center;
+}
+
+/* Estado de carga - ocultamos completamente para evitar mostrar icono de imagen rota */
+.deco-container img.loading {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/*
+   ROTATE HANDLE (modo editar imagen)
+   */
+.rotate-handle {
+    position: absolute;
+    /* posición (left/top) la fija el JS: fuera de la esquina sup-dcha de la imagen */
+    top: 0;
+    left: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: #1a1a1a;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    z-index: 22;
+    transform-origin: center center;
+    /* centrado sobre su punto (left/top); el JS añade la contra-escala */
+    transform: translate(-50%, -50%);
+}
+
+.rotate-handle:active {
+    cursor: grabbing;
+}
+
+body.editing-active .page.edit-mode-image .deco-container.deco-active .rotate-handle {
+    display: flex;
+}
+
+/* Nunca exportar el handle */
+body.is-exporting .rotate-handle {
+    display: none !important;
+}
+
+/*
+   RESIZE HANDLES (asas de esquina — modo editar imagen)
+   */
+.resize-handle {
+    position: absolute;
+    /* posición (left/top) la fija el JS en las esquinas de la IMAGEN real */
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #667eea;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    display: none;
+    z-index: 21;
+    touch-action: none;
+    transform-origin: center center;
+    /* centrado sobre su punto (left/top); el JS añade la contra-escala */
+    transform: translate(-50%, -50%);
+}
+
+.resize-handle[data-corner='nw'] {
+    cursor: nwse-resize;
+}
+.resize-handle[data-corner='ne'] {
+    cursor: nesw-resize;
+}
+.resize-handle[data-corner='sw'] {
+    cursor: nesw-resize;
+}
+.resize-handle[data-corner='se'] {
+    cursor: nwse-resize;
+}
+
+body.editing-active .page.edit-mode-image .deco-container.deco-active .resize-handle {
+    display: block;
+}
+
+/* Nunca exportar las asas */
+body.is-exporting .resize-handle {
+    display: none !important;
+}
+
+/*
+   MARCO DE SELECCIÓN (ceñido a la imagen real — posicionado por JS)
+   */
+.deco-frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px dashed rgba(102, 126, 234, 0.55);
+    pointer-events: none;
+    display: none;
+    z-index: 19;
+    animation: decoFramePulse 2s ease-in-out infinite;
+}
+
+body.editing-active .page.edit-mode-image .deco-container.deco-active .deco-frame {
+    display: block;
+}
+
+body.is-exporting .deco-frame {
+    display: none !important;
+}
+
+@keyframes decoFramePulse {
+    0%,
+    100% {
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+    50% {
+        border-color: rgba(102, 126, 234, 0.75);
+    }
+}
+
+/* Mantén el grosor de los trazos del SVG al escalar (evita que se pierdan en modos más pequeños) */
+
+.content-wrapper {
+    position: relative;
+    z-index: 10; /* Texto siempre por encima del SVG */
+    height: 100%;
+}
+
+/*
+   PÁGINA JAPONESA (vertical)
+   */
+
+#pageJA {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    /* Padding inicial (será sobreescrito por JS) */
+    padding: 12mm 8mm 12mm 45mm;
+}
+
+#pageJA .deco-container {
+    height: 100%;
+    width: 60mm; /* Unificado con ES para sincronizar sistema de coordenadas y transformaciones */
+}
+
+#pageJA .deco-container img {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+    object-position: left center; /* Unificado con ES para misma alineación vertical */
+}
+
+#pageJA .deco-container img.gallery2-img {
+    object-fit: contain;
+    transform-origin: left center;
+    transform: scale(1); /* ~200/750 para mantener proporción similar a Galería 01 */
+}
+
+#pageJA h1 {
+    font-size: 22pt;
+    margin-left: 8mm;
+    color: #000000;
+    border-bottom: 3px solid #212121;
+    /* Aki entre la línea decorativa (arriba en JA, vía updateTitleLine) y el texto, igual que el
+       subtítulo → espaciado consistente, más idiomático en composición japonesa (見出し罫 con アキ). */
+    padding-top: 12px;
+    box-sizing: border-box;
+}
+
+#pageJA h3 {
+    font-size: 13pt;
+    line-height: 2.3;
+    /* SIN text-indent: la sangría de 1er carácter (字下げ) es para PÁRRAFOS, no para un
+       encabezado. En vertical empujaba el subtítulo ~1em desde su línea decorativa, creando
+       una distancia mucho mayor que la del título (hueco medido 25px vs 4px). Sin ella, el
+       aki línea→texto queda en los 4px del padding, igual que el título. */
+    margin-left: 4mm;
+    color: #000000;
+    border-top: 2px solid #454545;
+    padding-top: 12px;
+    box-sizing: border-box;
+}
+
+#pageJA p {
+    font-size: 12pt;
+    text-indent: 1em;
+    margin-left: 4mm;
+    color: #333333;
+    line-height: 1.6;
+}
+
+#pageJA .signature {
+    font-size: 13pt;
+    color: #333333;
+    height: fit-content;
+    margin-top: 1em; /* Un poco de separación del texto anterior */
+}
+
+/*
+   PÁGINA ESPAÑOLA (horizontal)
+   */
+
+#pageES {
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    padding: 10mm 12mm 10mm 52mm; /* Coincidir con CONFIG.ES.page: top:10, right:12, bottom:10, left:52 */
+}
+
+#pageES .deco-container {
+    height: 100%;
+    width: 60mm; /* Más ancho para compensar la orientación */
+}
+
+#pageES .deco-container img {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+    object-position: left center; /* Alinear a la izquierda para español */
+}
+
+#pageES .deco-container img.gallery2-img {
+    object-fit: contain;
+    transform-origin: left center;
+    transform: scale(1);
+}
+
+/* Orientación VERTICAL: al 100% de escala la imagen debe llenar el ALTO y adaptar el ancho por su
+   relación de aspecto (igual que en apaisado). Antes se limitaba con max-width:100% para que no
+   sangrara bajo el texto, pero eso la ajustaba al ANCHO en vez de al alto (no era lo pedido). */
+.page:not(.landscape) .deco-container img {
+    height: 100%;
+    width: auto;
+    max-width: none;
+}
+
+#pageES h1 {
+    font-size: 20pt;
+    margin-top: 0;
+    padding-bottom: 2mm;
+    margin-left: 6mm;
+    border-bottom: 2px solid #333333; /* CONFIG.ES.lines.titleColor */
+    font-weight: bold;
+    color: #1d1d1d; /* CONFIG.ES.colors.title */
+}
+
+#pageES h3 {
+    margin-top: 6mm;
+    margin-left: 6mm;
+    letter-spacing: 0.5px;
+    color: #1d1d1d; /* CONFIG.ES.colors.subtitle */
+    border: none;
+    padding: 0;
+    font-size: 12pt; /* CONFIG.ES.fontSize.subtitle */
+}
+
+#pageES p {
+    font-size: 11pt; /* CONFIG.ES.fontSize.paragraph */
+    line-height: 1.25; /* CONFIG.ES.spacing.lineHeight */
+    text-align: justify;
+    margin-left: 4mm;
+    color: #2d2d2d; /* CONFIG.ES.colors.paragraph */
+    text-indent: 0;
+}
+
+#pageES .signature {
+    font-size: 11pt;
+}
+
+#pageES .signature-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    margin-top: 10mm;
+}
+
+#pageES .signature-wrapper .signature {
+    margin-left: auto;
+    text-align: right;
+    width: fit-content;
+}
+
+/*
+   EDICIÓN DIRECTA DE TEXTO (ContentEditable)
+   */
+
+/* Texto NO editable en la postal: cursor por defecto. Pointer solo en modo edición texto */
+.page [contenteditable='false'] {
+    cursor: default;
+    transition: background-color 0.2s;
+}
+
+.edit-mode-text [contenteditable='false'] {
+    cursor: pointer;
+}
+
+.edit-mode-text [contenteditable='false']:hover {
+    background-color: rgba(0, 0, 0, 0.03);
+    border-radius: 2px;
+}
+
+[contenteditable='true'] {
+    outline: none;
+    cursor: text;
+    transition:
+        background-color 0.2s,
+        outline-color 0.2s;
+    border-radius: 2px;
+}
+
+[contenteditable='true']:hover {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+    background-color: rgba(0, 0, 0, 0.02);
+}
+
+[contenteditable='true']:focus {
+    box-shadow: 0 0 0 2px rgba(66, 153, 225, 0.5); /* Azul suave */
+    background-color: rgba(255, 255, 255, 0.8);
+    position: relative; /* Asegurar z-index */
+    z-index: 20; /* Asegurar que el elemento editado esté por encima */
+}
+/*
+   MINI-TOOLBAR FLOTANTE (Negrita/Cursiva/Subrayado)
+   La piel de la toolbar (.floating-format-toolbar, .fmt-btn, .fmt-separator, la
+   flecha y los estados) la sirve el componente compartido
+   components/widgets/floating-format-toolbar/floating-format-toolbar.css
+   (enlazado en postal-head.html). Aquí quedan SOLO los estilos propios de postal
+   para las etiquetas B/I/U de los botones (serif). */
+
+.fmt-bold {
+    font-weight: 800;
+    font-family: serif;
+}
+.fmt-italic {
+    font-style: italic;
+    font-family: serif;
+}
+.fmt-underline {
+    text-decoration: underline;
+    font-family: serif;
+}

@@ -1,0 +1,171 @@
+[
+    {
+        "name": "Básicos",
+        "emoji": "⬜",
+        "folder": "Basicos",
+        "designs": [],
+        "subgroups": [
+            {
+                "name": "Animales",
+                "emoji": "🦉",
+                "folder": "Animales",
+                "designs": [
+                    {
+                        "id": "Pinguino-01",
+                        "emoji": "🐧",
+                        "name": "Pingüino 1"
+                    }
+                ]
+            },
+            {
+                "name": "Plantas",
+                "emoji": "🌿",
+                "folder": "Plantas",
+                "designs": [
+                    {
+                        "id": "Plantas-Ortensias",
+                        "emoji": "💜",
+                        "name": "Hortensias"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Japón",
+        "emoji": "🇯🇵",
+        "folder": "Japon",
+        "designs": [],
+        "subgroups": [
+            {
+                "name": "Engimono",
+                "emoji": "🎎",
+                "folder": "Engimono",
+                "designs": [
+                    {
+                        "id": "Enso-Simple-01",
+                        "emoji": "⭕",
+                        "name": "Ensō Simple"
+                    },
+                    {
+                        "id": "Daruma-Sakura-Light-01",
+                        "emoji": "🌸",
+                        "name": "Daruma Sakura Light 1"
+                    }
+                ]
+            },
+            {
+                "name": "Ola Kanagawa",
+                "emoji": "🌊",
+                "folder": "Ola-Kanagawa",
+                "designs": [
+                    {
+                        "id": "Ola-Kanagawa-01",
+                        "emoji": "🌊",
+                        "name": "Ola Kanagawa"
+                    }
+                ]
+            },
+            {
+                "name": "Lugares",
+                "emoji": "🏯",
+                "folder": "Lugares",
+                "designs": [
+                    {
+                        "id": "Estacion-Sakura-02",
+                        "emoji": "🌸",
+                        "name": "Estación Sakura 2"
+                    }
+                ]
+            },
+            {
+                "name": "Regiones",
+                "emoji": "🗾",
+                "folder": "Regiones",
+                "designs": [
+                    {
+                        "id": "Kyoto-Geisha-01",
+                        "emoji": "👘",
+                        "name": "Kyoto Geisha"
+                    },
+                    {
+                        "id": "Kyoto-Kennin-ji-04",
+                        "emoji": "🐉",
+                        "name": "Kyoto Kennin-ji 4"
+                    },
+                    {
+                        "id": "Kyoto-Rokuon-ji-01",
+                        "emoji": "🏯",
+                        "name": "Kyoto Rokuon-ji"
+                    },
+                    {
+                        "id": "Kyoto-Yokai-Street-01",
+                        "emoji": "👹",
+                        "name": "Kyoto Yokai Street"
+                    },
+                    {
+                        "id": "Nara-Park-01",
+                        "emoji": "🦌",
+                        "name": "Nara Park 1"
+                    },
+                    {
+                        "id": "Nara-Tsubosaka-02",
+                        "emoji": "🏯",
+                        "name": "Nara Tsubosaka 2"
+                    },
+                    {
+                        "id": "Osaka-Castillo-02",
+                        "emoji": "🏯",
+                        "name": "Osaka Castillo 2"
+                    },
+                    {
+                        "id": "Wakayama-Koya-02",
+                        "emoji": "⛩️",
+                        "name": "Wakayama Kōya 2"
+                    },
+                    {
+                        "id": "Yamaguchi-Pagoda-01",
+                        "emoji": "🏯",
+                        "name": "Yamaguchi Pagoda"
+                    }
+                ]
+            },
+            {
+                "name": "Linternas",
+                "emoji": "🏮",
+                "folder": "Linternas",
+                "designs": [
+                    {
+                        "id": "Toro-Jardin-01",
+                        "emoji": "🪨",
+                        "name": "Tōrō Jardín"
+                    }
+                ]
+            },
+            {
+                "name": "Ukiyo-e",
+                "emoji": "🖼️",
+                "folder": "Ukiyo-e",
+                "designs": [
+                    {
+                        "id": "Patron-Bamboo-Sumi-e-01",
+                        "emoji": "🎍",
+                        "name": "Patrón Bamboo Sumi-e"
+                    }
+                ]
+            },
+            {
+                "name": "Patrones",
+                "emoji": "🔷",
+                "folder": "Patrones",
+                "designs": [
+                    {
+                        "id": "Patron-Tsuru-Geometrico-01",
+                        "emoji": "🦢",
+                        "name": "Tsuru Geométrico"
+                    }
+                ]
+            }
+        ]
+    }
+]

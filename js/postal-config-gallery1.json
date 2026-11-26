@@ -1,0 +1,76 @@
+[
+    {
+        "name": "Básicos",
+        "emoji": "⬜",
+        "folder": "Basicos",
+        "designs": [],
+        "subgroups": [
+            {
+                "name": "Patrones",
+                "emoji": "🌊",
+                "folder": "Patrones",
+                "designs": [
+                    {
+                        "id": "nami2",
+                        "emoji": "🌊",
+                        "name": "Nami 2"
+                    }
+                ]
+            },
+            {
+                "name": "Plantas",
+                "emoji": "🌿",
+                "folder": "Plantas",
+                "designs": [
+                    {
+                        "id": "matsu",
+                        "emoji": "🌲",
+                        "name": "Matsu"
+                    },
+                    {
+                        "id": "momiji",
+                        "emoji": "🍁",
+                        "name": "Momiji"
+                    }
+                ]
+            },
+            {
+                "name": "Animales",
+                "emoji": "🦊",
+                "folder": "Animales",
+                "designs": [
+                    {
+                        "id": "cho",
+                        "emoji": "🦋",
+                        "name": "Cho"
+                    },
+                    {
+                        "id": "tonbo-sumi",
+                        "emoji": "🖌️",
+                        "name": "Tonbo Sumi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Japón",
+        "emoji": "🇯🇵",
+        "folder": "Japon",
+        "designs": [],
+        "subgroups": [
+            {
+                "name": "Ensō",
+                "emoji": "⭕",
+                "folder": "Enso",
+                "designs": [
+                    {
+                        "id": "enso-do",
+                        "emoji": "⭕",
+                        "name": "Ensō Dō"
+                    }
+                ]
+            }
+        ]
+    }
+]

@@ -1,0 +1,1162 @@
+/*
+   COMPONENTES 2.3 — Number Stepper + Searchable Select
+   */
+
+.postal-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+}
+
+.postal-stepper input[type='number'] {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    -moz-appearance: textfield;
+}
+
+.postal-stepper input[type='number']::-webkit-inner-spin-button,
+.postal-stepper input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* (Panel de edición legacy `.data-editor` retirado: era CSS muerto sin ningún consumidor
+   en HTML/JS; el editor de textos usa `.postal-panel` como el resto.) */
+
+/*
+   GRUPOS DE FORMULARIO
+   */
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 13px;
+    letter-spacing: 0.2px;
+}
+
+.form-group input[type='color'] {
+    width: 100%;
+    height: 42px;
+    padding: 2px;
+    border: 2px solid #e8ecef;
+    border-radius: 10px;
+    cursor: pointer;
+    background: none;
+}
+
+.form-group input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.form-group input[type='color']::-webkit-color-swatch {
+    border: none;
+    border-radius: 6px;
+}
+
+.form-group input[type='color']:hover {
+    border-color: #cbd5e0;
+}
+
+.form-group input[type='color']:focus {
+    border-color: #2c2c2c;
+    box-shadow: 0 0 0 4px rgba(44, 44, 44, 0.08);
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #e8ecef;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+    background-color: #ffffff;
+    color: #2c3e50;
+}
+
+.form-group input:hover,
+.form-group textarea:hover,
+.form-group select:hover {
+    border-color: #cbd5e0;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #2c2c2c;
+    box-shadow: 0 0 0 4px rgba(44, 44, 44, 0.08);
+    transform: translateY(-1px);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 110px;
+    line-height: 1.6;
+}
+
+/*
+   COMPACTACIÓN DE CONTROLES EN PANELES FLOTANTES — solo .postal-panel
+   */
+.postal-panel .svg-controls-panel {
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+}
+.postal-panel .form-group {
+    margin-bottom: 10px;
+}
+.postal-panel .form-group label,
+.postal-panel .svg-control-row label {
+    font-size: 12px;
+    margin-bottom: 5px;
+    /* Mismo gris que el título de sección (#555) pero más suave, en vez del azulado
+       #2c3e50 heredado del label base — coherencia dentro de cada subpanel. */
+    color: #757575;
+}
+
+.postal-panel .svg-control-header label {
+    margin-bottom: 0;
+    font-weight: 600;
+    color: #757575; /* gris suave del título de sección (antes #4a4a4a), coherente con los demás labels */
+    letter-spacing: 0.2px;
+}
+.postal-panel .form-group input,
+.postal-panel .form-group select,
+.postal-panel .form-group textarea {
+    padding: 7px 9px;
+    font-size: 13px;
+    font-weight: 500;
+    border-width: 1px;
+    border-radius: 8px;
+    height: 34px;
+}
+.postal-panel .form-group input[type='color'] {
+    height: 30px;
+    padding: 2px;
+    border-width: 1px;
+    border-radius: 8px;
+}
+.postal-panel .form-group input:focus,
+.postal-panel .form-group select:focus,
+.postal-panel .form-group textarea:focus {
+    box-shadow: 0 0 0 3px rgba(44, 44, 44, 0.08);
+    transform: none;
+}
+.postal-panel .form-row {
+    gap: 8px;
+}
+.postal-panel .svg-control-row {
+    /* Compactado vertical */
+    margin-bottom: 6px;
+}
+
+/* Línea del filtro de capa: selector (50%) + botón "Invertir" (50%) en la misma fila */
+.svg-filter-line {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+.svg-filter-line .edt-ss-outer {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+/* Botón "Invertir": toggle on/off → familia AZUL. */
+.svg-flip-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 2px solid var(--edt-tgl-border);
+    border-radius: 8px;
+    background: var(--edt-tgl-bg);
+    color: var(--edt-tgl-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+}
+.svg-flip-btn:not(.is-active):hover {
+    background: var(--edt-tgl-hover-bg);
+    border-color: var(--edt-tgl-hover-border);
+    color: var(--edt-tgl-accent);
+}
+.svg-flip-btn.is-active {
+    background: var(--edt-tgl-active-bg);
+    border-color: var(--edt-tgl-active-border);
+    color: var(--edt-tgl-accent);
+}
+.svg-flip-btn.is-active:hover {
+    background: rgba(74, 144, 217, 0.28);
+    border-color: rgba(74, 144, 217, 0.6);
+}
+/* (dark del botón Invertir: lo cubren los tokens --edt-tgl-* de editor-tokens.css) */
+
+/* El color-field (.postal-color-field / .pc-*) ahora se estila desde el componente
+   compartido components/widgets/color-field/color-field.css. Enlazado en postal-head.html. */
+.postal-panel .slider-container {
+    gap: 6px;
+}
+.postal-panel .slider-container span {
+    min-width: 36px;
+    font-size: 12px;
+}
+/* Los botones cuadrados de icono (.adjust-btn / .reset-btn / .panel-icon-btn) ahora
+   se estilan (look claro + hovers) desde el componente compartido
+   components/core/styles/editor-icon-btn.css.
+   Enlazado en postal-head.html. El dark sigue más abajo en este archivo. */
+
+.postal-panel .imagen-tab-btn {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    border-width: 1px !important;
+}
+
+/*
+   GESTOR DE CAPAS (panel Diseño) — ojo de visibilidad + selección de edición
+   */
+.layer-manager {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.layer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+.layer-row:last-child {
+    margin-bottom: 0;
+}
+/* Ojo mostrar/ocultar capa: familia AZUL de toggles: base gris suave, activo/hover azul translúcido. */
+.layer-vis-btn {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--edt-tgl-border);
+    border-radius: 7px;
+    background: var(--edt-tgl-bg);
+    color: var(--edt-tgl-text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: all 0.15s ease;
+}
+.layer-vis-btn.is-on {
+    background: var(--edt-tgl-active-bg);
+    border-color: var(--edt-tgl-active-border);
+    color: var(--edt-tgl-accent);
+}
+.layer-vis-btn:hover {
+    background: var(--edt-tgl-hover-bg);
+    border-color: var(--edt-tgl-hover-border);
+    color: var(--edt-tgl-accent);
+}
+.layer-select-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--edt-btn-bg);
+    border: 2px solid var(--edt-btn-border); /* mismo borde que la badge de orden */
+    border-radius: 9px;
+    padding: 5px 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+.layer-select-btn:hover {
+    background: #f8f9fa;
+    border-color: var(--edt-btn-border-hover);
+}
+/* Capa en edición: MISMO diseño que la badge de orden de capa —
+   elección exclusiva en gris SÓLIDO oscuro; la no seleccionada queda en blanco
+   con borde gris claro (la base de arriba). */
+.layer-row.is-editing .layer-select-btn {
+    border-color: var(--edt-btn-solid-bg);
+    background: var(--edt-btn-solid-bg);
+}
+.layer-row.is-editing .layer-select-btn .layer-name {
+    color: var(--edt-btn-solid-text);
+}
+.layer-num {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.08);
+    color: #555;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/* Panel Diseño: la badge es un botón (invierte el orden de capas) → familia GRIS
+   de acciones (tokens --edt-btn-*): base blanca + borde gris, hover oscurece. */
+button.layer-num {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--edt-btn-border);
+    border-radius: 7px;
+    background: var(--edt-btn-bg);
+    color: var(--edt-btn-text);
+    font-size: 13px;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+button.layer-num:hover {
+    border-color: var(--edt-btn-border-hover);
+}
+/* La badge de la capa SELECCIONADA (en edición) — elección exclusiva: gris SÓLIDO
+   oscuro, sigue a la selección. */
+.layer-row.is-editing .layer-num {
+    background: var(--edt-btn-solid-bg);
+    border-color: var(--edt-btn-solid-bg);
+    color: var(--edt-btn-solid-text);
+}
+.layer-select-btn .layer-name {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+}
+
+.layer-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.layer-actions-spacer {
+    flex: 1;
+}
+.panel-icon-btn {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+    background: #fff;
+    color: #555;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    padding: 0;
+}
+.panel-icon-btn:hover {
+    border-color: #667eea;
+    color: #667eea;
+    background: #f0f4ff;
+    transform: none;
+}
+.postal-panel .panel-icon-btn.action-nav:hover {
+    border-color: #667eea;
+    background: #f0f4ff;
+    color: #667eea;
+}
+/* "Restablecer ambas capas": ámbar (coherente con .reset-btn), no rojo (3.6.1) */
+.postal-panel .panel-icon-btn.action-reset-all:hover {
+    border-color: rgba(243, 156, 18, 0.4);
+    background: rgba(243, 156, 18, 0.1);
+    color: #d68910;
+}
+
+/* Fila de navegación + indicador del diseño activo en el panel Diseño (3.6.2) */
+.layer-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+.layer-nav-row .design-current-display {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #f8f9fa;
+    border: 1px solid #e8ecef;
+    border-radius: 8px;
+    height: 28px;
+    box-sizing: border-box;
+}
+.layer-nav-row .design-current-display .number {
+    font-size: 11px;
+    font-weight: 700;
+    color: #868e96;
+    min-width: 16px;
+    text-align: right;
+}
+.layer-nav-row .design-current-display .name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2c3e50;
+    flex-grow: 1;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* La UI granular "qué aplicar" (5 toggles .tpl-toggle / .tpl-mask-*) se retiró:
+   la sustituyen los 2 presets Todo/Solo-diseño (.tpl-seg, ver "Ajustes de Plantilla"). */
+
+.tpl-settings {
+    background: #f8f9fa;
+    border: 1px solid #e8ecef;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+}
+.tpl-settings .postal-panel-header {
+    margin-bottom: 10px;
+}
+.tpl-settings.is-collapsed .postal-panel-header {
+    margin-bottom: 0;
+}
+.tpl-settings-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.tpl-settings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.tpl-settings-row .edt-flip {
+    width: 100%;
+}
+
+/*
+   FILAS DE FORMULARIO (grid layouts)
+   */
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.content-section {
+    margin-bottom: 15px;
+}
+
+.content-section.hidden {
+    display: none;
+}
+
+/*
+   EDIT MODE: TEXT vs IMAGE (clases en la página postal)
+   */
+
+/* Modo texto: decoraciones no interactivas */
+.edit-mode-text .deco-container {
+    pointer-events: none;
+    opacity: 0.5;
+    transition: opacity 0.25s;
+}
+
+.edit-mode-text,
+.edit-mode-image {
+    overflow: visible !important;
+    margin-bottom: 80px;
+}
+
+.edit-mode-text .content-wrapper,
+.edit-mode-image .content-wrapper {
+    overflow: visible !important;
+}
+
+.edit-mode-text .content-wrapper {
+    background: rgba(255, 255, 255, 0.5);
+    transition: background 0.25s;
+}
+
+.edit-mode-text .section-wrapper {
+    overflow: visible;
+}
+
+.edit-mode-text [contenteditable='true'] {
+    outline: 1px dashed rgba(66, 133, 244, 0.3);
+    outline-offset: 2px;
+    cursor: text;
+}
+
+.edit-mode-text [contenteditable='true']:focus {
+    outline: 2px solid rgba(66, 133, 244, 0.6);
+    background: rgba(66, 133, 244, 0.04);
+}
+
+/* Modo imagen: texto no interactivo */
+.edit-mode-image .content-wrapper {
+    pointer-events: none;
+    opacity: 0.6;
+    transition: opacity 0.25s;
+}
+
+.edit-mode-image .deco-container {
+    pointer-events: auto;
+    cursor: grab !important;
+}
+
+.edit-mode-image .deco-container:active {
+    cursor: grabbing !important;
+}
+
+/*
+   INLINE CRUD OVERLAYS (controles sobre secciones en modo edición)
+   */
+
+.section-crud-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 4px;
+    padding: 1px 3px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    line-height: 1;
+}
+
+/* ES: overlay a la derecha, fuera del contenedor de texto, alineado con la primera línea */
+#pageES .section-crud-overlay {
+    right: auto;
+    left: calc(100% + 3px);
+    top: 0;
+    white-space: nowrap;
+}
+
+#pageJA .section-crud-overlay {
+    top: calc(100% + 3px);
+    right: 0;
+    left: auto;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px;
+    white-space: nowrap;
+}
+
+/* JA: el drag handle ocupa dos columnas en la primera fila */
+#pageJA .section-crud-overlay .crud-drag-handle {
+    grid-column: 1 / -1;
+}
+
+.edit-mode-image .section-crud-overlay {
+    display: none !important;
+}
+
+.crud-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 3px;
+    border-radius: 4px;
+    line-height: 1;
+    transition:
+        background 0.15s,
+        color 0.15s;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+}
+
+.crud-btn svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.crud-btn:hover {
+    background: rgba(66, 133, 244, 0.1);
+    color: #4285f4;
+}
+
+.crud-btn:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.crud-btn.crud-delete:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.crud-btn.crud-toggle-vis:hover {
+    background: rgba(139, 92, 246, 0.1);
+    color: #8b5cf6;
+}
+
+.crud-drag-handle {
+    cursor: grab;
+    color: #94a3b8;
+}
+
+.crud-drag-handle:hover {
+    color: #64748b;
+    background: rgba(100, 116, 139, 0.1);
+}
+
+.crud-drag-handle svg {
+    fill: currentColor;
+    stroke: none;
+}
+
+.crud-dragging {
+    opacity: 0.7;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    margin: 0 !important;
+}
+
+.crud-drag-placeholder {
+    background: rgba(66, 133, 244, 0.08);
+    border: 2px dashed rgba(66, 133, 244, 0.3);
+    border-radius: 4px;
+    transition: height 0.15s ease;
+}
+
+.inline-add-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.inline-add-btn {
+    border: 2px dashed #cbd5e0;
+    background: transparent;
+    color: #718096;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.inline-add-btn:hover {
+    border-color: #4285f4;
+    color: #4285f4;
+    background: rgba(66, 133, 244, 0.04);
+}
+
+.edit-mode-image .inline-add-bar {
+    display: none !important;
+}
+
+.edit-mode-text [data-section-index] {
+    position: relative;
+    transition: outline 0.15s;
+}
+
+.edit-mode-text [data-section-index]:hover {
+    outline: 1px solid rgba(66, 133, 244, 0.2);
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+.save-success {
+    animation: saveFlash 1.2s ease;
+}
+
+@keyframes saveFlash {
+    0% {
+        background: rgba(72, 187, 120, 0.3);
+    }
+    100% {
+        background: transparent;
+    }
+}
+
+/*
+   SECCIONES OCULTAS (visible=false)
+   */
+
+/* Fuera de edición: completamente ocultas */
+.section-hidden {
+    display: none;
+}
+
+.edit-mode-text .section-hidden {
+    display: block !important;
+    opacity: 0.3;
+    position: relative;
+    border: 1px dashed #cbd5e0;
+    border-radius: 6px;
+    padding: 2px;
+}
+
+#pageES.edit-mode-text .section-hidden::before {
+    content: '👁‍🗨 Oculta';
+    position: absolute;
+    top: -10px;
+    left: 8px;
+    font-size: 10px;
+    color: #a0aec0;
+    background: white;
+    padding: 0 4px;
+    letter-spacing: 0.5px;
+    writing-mode: horizontal-tb;
+}
+
+/* JA: label 'Oculta' debajo a la derecha (fuera del flujo vertical) */
+#pageJA.edit-mode-text .section-hidden::before {
+    content: '👁‍🗨 Oculta';
+    position: absolute;
+    bottom: -14px;
+    right: 0;
+    font-size: 9px;
+    color: #a0aec0;
+    background: white;
+    padding: 0 4px;
+    letter-spacing: 0.5px;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+}
+
+/*
+   BORDE PULSANTE DECO-CONTAINER (modo imagen) — solo el activo
+   */
+
+/* El recuadro de selección ya no usa outline del contenedor: lo dibuja .deco-frame
+   ceñido a la imagen real (ver postal-page.css + positionDecoHandles). */
+
+.edit-mode-image .deco-container:not(.deco-active) {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+/*
+   DIÁLOGOS MODALES: chrome COMPARTIDO .edt-dlg-* (components/widgets/dialog,
+   extraído de aquí — antiguo "clone-confirm" — al componetizarlo; linkado en
+   postal-head.html). Los 3 modales (confirmación, Añadir desde código y
+   Compartir diseño) usan esas clases + botones .edt-action compartidos.
+   */
+
+/*
+   PLANTILLAS RÁPIDAS
+   */
+
+.templates-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+}
+
+.template-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border: 2px solid var(--edt-btn-border);
+    border-radius: 8px;
+    background: var(--edt-btn-bg);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.template-btn:hover {
+    border-color: var(--edt-btn-border-hover);
+    background: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(13, 27, 42, 0.1);
+}
+/* Plantilla activa/seleccionada por teclado (←/→): resaltado GRIS (no azul) */
+.template-btn.is-current {
+    border-color: var(--edt-card-selected);
+    background: var(--edt-card-selected-bg);
+    box-shadow: 0 0 0 2px var(--edt-card-selected-ring);
+}
+
+.template-icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.template-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: #4a5568;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+}
+
+/*
+   DARK MODE OVERRIDES PARA PANELES
+   */
+.dark-mode .postal-panel {
+    background: #1e1e1e;
+    border-color: #333;
+    color: #e0e0e0;
+}
+.dark-mode .postal-panel__title,
+.dark-mode .postal-panel-section-title {
+    color: #f5f5f5;
+}
+/* Cabeceras de acordeón en dark: SIN fondo propio ni borde, como en claro — el
+   contenedor de la sección ya da el fondo; solo se marca el hover. El hover dual vive en topbar.css. */
+.dark-mode .postal-acc__header {
+    background: transparent;
+    border-color: transparent;
+}
+.dark-mode .postal-panel-header {
+    color: #f5f5f5;
+}
+.dark-mode .form-group label {
+    color: #b0b0b0;
+}
+.dark-mode .form-group input[type='color'],
+.dark-mode .form-group select,
+.dark-mode .form-group input,
+.dark-mode .form-group textarea,
+.dark-mode .postal-ss {
+    background-color: #2c2c2c;
+    border-color: #444;
+    color: #e0e0e0;
+}
+.dark-mode .form-group select:focus,
+.dark-mode .form-group input:focus,
+.dark-mode .postal-ss:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.2);
+}
+.dark-mode .layer-row {
+    background: #252525;
+    border-color: #444;
+}
+.dark-mode .layer-row.is-editing {
+    background: #2a3441;
+    border-color: #3a4b66;
+}
+.dark-mode .layer-name {
+    color: #e0e0e0;
+}
+.dark-mode .panel-icon-btn {
+    background: rgba(255, 255, 255, 0.05);
+    color: #a0a0a0;
+}
+.dark-mode .panel-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+.dark-mode .reset-btn {
+    color: #b0b0b0;
+}
+.dark-mode .reset-btn:hover {
+    color: #d68910;
+}
+.dark-mode .gallery-search-mini {
+    background: #2a2a2a;
+    border-color: #444;
+}
+.dark-mode .gallery-search-mini input {
+    color: #e0e0e0;
+}
+.dark-mode .gallery-search-mini input::placeholder {
+    color: #888;
+}
+.dark-mode .gallery-group-header {
+    background: #2a2a2a;
+    border-color: #444;
+    color: #e0e0e0;
+}
+.dark-mode .gallery-group-header:hover {
+    background: #333;
+}
+.dark-mode .gallery-subgroup-header {
+    background: #252525;
+    border-color: #333;
+    color: #d0d0d0;
+}
+.dark-mode .gallery-subgroup-header:hover {
+    background: #2f2f2f;
+}
+.dark-mode .gallery-item {
+    background: #252525;
+    border-color: #444;
+}
+.dark-mode .gallery-item:hover {
+    background: #2f2f2f;
+    border-color: #555;
+}
+/* (dark de la selección de galería: tokens --edt-card-selected*, regla única más abajo) */
+/* Raíles izquierdos de grupos/subgrupos de la galería: los grises claros
+   (#dee2e6/#e9ecef/#f1f3f5) se veían BLANCOS en dark */
+.dark-mode .gallery-grid,
+.dark-mode .gallery-subgroup,
+.dark-mode .gallery-subgroup > .gallery-grid {
+    border-left-color: rgba(255, 255, 255, 0.12);
+}
+.dark-mode .gallery-item-name {
+    color: #d0d0d0;
+}
+.dark-mode .gallery-item-number {
+    color: #888;
+}
+.dark-mode .gallery-fav-btn,
+.dark-mode .gallery-hide-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #aaa;
+}
+/* Hover/activo en dark: esta base (misma especificidad, cargada DESPUÉS que topbar.css)
+   pisaba los :hover/.active de light → sin feedback ámbar/rojo en oscuro. */
+.dark-mode .gallery-fav-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #f59e0b;
+}
+.dark-mode .gallery-fav-btn.active {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+.dark-mode .gallery-hide-btn:hover,
+.dark-mode .gallery-hide-btn.active {
+    background: rgba(229, 62, 62, 0.22);
+    color: #ff6b5b;
+}
+.dark-mode .postal-panel__footer {
+    background: #1e1e1e;
+    border-top-color: #333;
+}
+/* (dark del Cancelar → components/core/styles/editor-actions.css) */
+.dark-mode .tpl-card {
+    background: #252525;
+    border-color: #444;
+}
+.dark-mode .tpl-card:hover {
+    border-color: #666;
+}
+.dark-mode .tpl-card.active {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.2);
+}
+.dark-mode .tpl-name {
+    color: #d0d0d0;
+}
+.dark-mode .tpl-group {
+    color: #a0a0a0;
+}
+.dark-mode .slider-value {
+    color: #e0e0e0;
+}
+
+/*
+   FIX WHITE BOXES IN PANELS (DARK MODE)
+   */
+.dark-mode .postal-panel .svg-controls-panel {
+    background-color: #252525;
+    border: 1px solid #333;
+}
+.dark-mode .postal-panel-header {
+    background-color: transparent;
+    border-bottom: none;
+    color: #e0e0e0;
+}
+.dark-mode .postal-panel-header h4 {
+    color: #e0e0e0;
+}
+.dark-mode .form-group input,
+.dark-mode .form-group select,
+.dark-mode .postal-ss {
+    background-color: #2c2c2c !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+.dark-mode .form-group label {
+    color: #b0b0b0 !important;
+}
+
+/*
+   ADDITIONAL DARK MODE TWEAKS FOR PANELS
+   */
+
+.dark-mode .layer-row,
+.dark-mode .layer-row .layer-select-btn,
+.dark-mode .layer-row input[type='text'] {
+    background-color: #252525 !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+
+/* Capa en edición en dark: el botón en gris SÓLIDO (como la badge de orden); la fila
+   solo con fondo neutro. Texto del nombre en oscuro sobre el sólido claro. */
+.dark-mode .layer-row.is-editing {
+    background-color: var(--edt-card-selected-bg) !important;
+    border-color: transparent !important;
+}
+.dark-mode .layer-row.is-editing .layer-select-btn {
+    background-color: var(--edt-btn-solid-bg) !important;
+    border-color: var(--edt-btn-solid-bg) !important;
+}
+.dark-mode .layer-row.is-editing .layer-select-btn .layer-name {
+    color: var(--edt-btn-solid-text) !important;
+}
+
+.dark-mode .gallery-item {
+    background-color: #252525 !important;
+    border-color: #444 !important;
+}
+.dark-mode .gallery-item-preview {
+    background-color: #2f2f2f !important;
+}
+.dark-mode .gallery-item-name {
+    color: #e0e0e0 !important;
+    background-color: transparent !important;
+    border-top-color: #444 !important;
+}
+
+/* Selected Design Display (Inline style overrides) */
+.dark-mode .design-current-display {
+    background: #2c2c2c !important;
+    border-color: #444 !important;
+}
+.dark-mode .selected-design-name,
+.dark-mode .selected-design-number,
+.dark-mode .design-current-display .name,
+.dark-mode .design-current-display .number {
+    color: #c0c0c0 !important;
+}
+
+/* Range Slider Thumbs — mismo azul dark que los toggles (ojo mostrar/ocultar) */
+.dark-mode input[type='range']::-webkit-slider-thumb {
+    background: var(--edt-tgl-accent);
+}
+.dark-mode input[type='range']::-moz-range-thumb {
+    background: var(--edt-tgl-accent);
+}
+
+.dark-mode .adjust-btn {
+    background-color: #333 !important;
+    border-color: #555 !important;
+    color: #e0e0e0 !important;
+}
+.dark-mode .adjust-btn:hover {
+    background-color: #444 !important;
+    border-color: #666 !important;
+    color: #fff !important;
+}
+
+/* Gallery Search Input (Inline style overrides) */
+.dark-mode .gallery-search-mini {
+    background: #222 !important;
+    border-color: #333 !important;
+}
+.dark-mode .gallery-search-mini input {
+    color: #a0a0a0 !important;
+}
+.dark-mode .gallery-search-mini i.fa-search {
+    color: #666 !important;
+}
+
+.dark-mode .gallery-group-header .count,
+.dark-mode .gallery-subgroup-header .count {
+    background-color: transparent !important;
+    border: 1px solid #444 !important;
+    color: #a0a0a0 !important;
+}
+.dark-mode .gallery-group--favorites > .gallery-group-header .count {
+    background-color: #f59e0b;
+    color: #fff;
+}
+.dark-mode .gallery-group--hidden > .gallery-group-header .count {
+    background-color: #e74c3c;
+    color: #fff;
+}
+.dark-mode .gallery-item.active {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--edt-card-selected) !important;
+}
+
+.dark-mode .template-btn {
+    background-color: #252525 !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+.dark-mode .template-btn:hover {
+    background-color: #2e2e2e !important;
+    border-color: var(--edt-btn-border-hover) !important;
+}
+.dark-mode .template-btn.is-current {
+    background-color: var(--edt-card-selected-bg) !important;
+    border-color: var(--edt-card-selected) !important;
+    box-shadow: 0 0 0 2px var(--edt-card-selected-ring);
+}
+
+.dark-mode .tpl-settings {
+    background-color: #202020;
+    border: 1px solid #333;
+}
+/* (dark de los segmentados H/V: lo cubren los tokens --edt-btn-* de editor-tokens.css) */
+
+.dark-mode .svg-control-header label,
+.dark-mode .slider-value {
+    color: #b0b0b0 !important;
+}
+
+.dark-mode .gallery-group-header .name,
+.dark-mode .gallery-subgroup-header .name {
+    color: #e0e0e0 !important;
+}
+
+.dark-mode .postal-panel .panel-icon-btn.action-nav:hover {
+    background-color: #333 !important;
+    border-color: #555 !important;
+    color: #fff !important;
+}

@@ -1,0 +1,46 @@
+@media print {
+    /* Ocultar TODA la UI: controles legacy + toolbar/paneles actuales + overlays.
+       Antes solo se ocultaban los legacy (vacíos), así que la toolbar flotante y
+       cualquier panel/modal abierto se imprimían sobre la postal. */
+    .controls,
+    .designs-dropdown,
+    .top-bar,
+    .edt-toolbar,
+    .postal-panel,
+    .export-modal-overlay,
+    .export-modal,
+    .edt-dlg-overlay,
+    .floating-format-toolbar,
+    .rotate-handle,
+    .resize-handle,
+    #header-placeholder,
+    #footer-placeholder {
+        display: none !important;
+    }
+
+    body {
+        background: none;
+        padding: 0;
+    }
+
+    /* Resetear contenedor: sin márgenes, padding ni transición que descentren el folio */
+    .main-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        transition: none !important;
+    }
+
+    /* ⚠️ Hay que quitar la escala de pantalla o el A4 se imprime al 70% */
+    .page {
+        box-shadow: none !important;
+        margin: 0 !important;
+        transform: none !important;
+    }
+
+    /* Tamaño de papel automático: respeta el folio/orientación reales del diseño.
+       (Antes se forzaba A5 vertical → A4 y landscape se recortaban.) */
+    @page {
+        size: auto;
+        margin: 0;
+    }
+}

@@ -1,0 +1,1845 @@
+.top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    z-index: 200;
+    backdrop-filter: blur(10px);
+}
+
+/*
+   DESKTOP: SIDEBAR VERTICAL (>1024px)
+   Transforma la topbar en un panel lateral izquierdo, 1 columna
+   */
+
+@media (min-width: 1025px) {
+    .top-bar {
+        position: fixed;
+        top: 44%;
+        left: 40px;
+        right: auto;
+        bottom: auto;
+        width: auto;
+        height: auto;
+        transform: translateY(-50%);
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 6px;
+        gap: 0;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow:
+            0 2px 20px rgba(0, 0, 0, 0.08),
+            0 0 0 0.5px rgba(0, 0, 0, 0.04);
+        z-index: 200;
+        transition:
+            left 0.28s ease,
+            box-shadow 0.3s ease,
+            background 0.3s ease;
+    }
+
+    body.postal-panel-open .top-bar {
+        left: 640px;
+    }
+
+    .top-bar:hover {
+        box-shadow:
+            0 4px 28px rgba(0, 0, 0, 0.12),
+            0 0 0 0.5px rgba(0, 0, 0, 0.06);
+    }
+
+    /* En desktop usamos 1|2 custom y ocultamos el toggle antiguo */
+    #galleryToggle {
+        display: none !important;
+    }
+
+    .top-bar .btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        height: auto;
+        background: transparent;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 13px;
+        color: #444;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        box-shadow: none;
+        justify-content: flex-start;
+    }
+
+    .top-bar .btn:hover {
+        background: rgba(0, 0, 0, 0.06);
+        color: #111;
+        transform: none;
+        box-shadow: none;
+        border-color: transparent;
+    }
+
+    .top-bar .btn:active {
+        transform: scale(0.97);
+    }
+
+    /* Reset button: que no estire ancho completo */
+    #btnResetSvg {
+        width: 40px;
+        justify-content: center;
+    }
+
+    body.dark-mode .top-bar {
+        background: rgba(30, 30, 32, 0.82);
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow:
+            0 2px 20px rgba(0, 0, 0, 0.3),
+            0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    }
+
+    body.dark-mode .top-bar .btn {
+        color: #bbb;
+    }
+
+    body.dark-mode .top-bar .btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+    }
+}
+
+.top-bar .btn {
+    padding: 8px 14px;
+    font-size: 13px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+}
+
+.gallery-num-btn {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    border: 2px solid #e8ecef !important;
+    border-radius: 12px !important;
+    background: white !important;
+    color: #6c757d !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.gallery-num-btn:hover:not(.active) {
+    background: #f8f9fa !important;
+    border-color: #cbd5e0 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.gallery-num-btn.active {
+    background: #e8f0fe !important;
+    color: #1a4d8c !important;
+    border-color: #c5d9f1 !important;
+}
+
+/*
+   CLASES DE VISIBILIDAD RESPONSIVE
+   */
+
+/* Por defecto: visibles en PC */
+.desktop-only {
+    display: flex !important;
+}
+
+/*
+   TOOLBAR → EXTRAÍDA al compartido components/core/styles/editor-toolbar.css
+   (.edt-toolbar + __btn/__label/__divider + variantes semánticas + dark dual +
+   colapso a bottom bar ≤1024; tokens en editor-tokens.css; linkados en
+   postal-head.html). Aquí quedan SOLO comportamientos propios de postal sobre
+   esas clases. Los sub-elementos __gallery-*, __nav-* y __submode* se ELIMINARON:
+   eran CSS muerto (cero usos en HTML/JS; la galería viva usa .gallery-num-btn).
+   (Separados por comas, NO por barras: una barra pegada a un asterisco cierra el
+   comentario aquí dentro y convierte el resto en una regla basura que se traga el
+   @media de abajo — pasó, y dejó muerto el ocultado de la toolbar en escritorio.)
+   */
+
+/* La toolbar permanece fija a la izquierda; el panel se abre a su derecha
+   (no se mueve para evitar solaparse con el panel) */
+
+/* En escritorio, ocultar la toolbar cuando hay un panel abierto: evita interacción
+   accidental si el usuario pliega todos los acordeones del panel y el topbar queda visible */
+@media (min-width: 1025px) {
+    body.postal-panel-open .edt-toolbar {
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+
+/* Panel flotante glassmorphism que se superpone al toolbar.
+   Mismo origen X que la toolbar (left:50) + z-index superior → la tapa. */
+.postal-panel {
+    position: fixed;
+    left: 50px;
+    top: 50%;
+    width: 320px;
+    max-height: 88vh;
+    z-index: 1010; /* por encima de la toolbar (1003) */
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px;
+    box-sizing: border-box;
+    border-radius: 16px;
+    /* Fondo casi opaco: la glassmorfia (backdrop-filter) NO debe difuminar el contenido */
+    background: linear-gradient(180deg, #ffffff, #f6f9fc);
+    border: 1px solid rgba(13, 27, 42, 0.12);
+    box-shadow: 0 18px 44px rgba(13, 27, 42, 0.2);
+    /* Estado cerrado: oculto + ligeramente desplazado para animar.
+       Sin scale ni will-change para evitar texto borroso por sub-píxel. */
+    transform: translateY(-50%) translateX(-12px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.18s ease,
+        visibility 0.2s;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+@media (min-width: 1025px) {
+    #designGalleryPanel,
+    #postal-panel-plantillas,
+    #postal-panel-guardados {
+        max-height: 705px;
+    }
+    /* "Mis postales" mantiene el alto máximo (barra superior y pie fijos, centro
+       scrolleable), igual que Galería/Plantillas, aunque haya pocos diseños. */
+    #postal-panel-guardados {
+        height: min(705px, 88vh);
+    }
+}
+
+.postal-panel::-webkit-scrollbar {
+    width: 6px;
+}
+.postal-panel::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+}
+
+.postal-panel:not(.active):not(.is-active) {
+    content-visibility: hidden;
+}
+
+/* is-active (nuevos paneles) y active (galería legacy) */
+.postal-panel.is-active,
+.postal-panel.active {
+    transform: translateY(-50%) translateX(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* LAYOUT propio (título ↔ cerrar). El separador + tipografía del título + icono los pone
+   el componente compartido editor-panel-header.css (enlazado en postal-head.html). */
+.postal-panel__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.postal-panel__title {
+    margin: 0;
+}
+
+/* Sección Capas del panel Galería: el borde inferior separador vivía como estilo
+   INLINE (#e8ecef) y el inline gana a las reglas dark → línea BLANCA en oscuro. Movido aquí con su versión dark (#333, como el resto). */
+#designGalleryCapasSection {
+    border-bottom: 1px solid #e8ecef;
+    margin-bottom: 8px;
+}
+.dark-mode #designGalleryCapasSection {
+    border-bottom-color: #333;
+}
+
+.postal-panel__close {
+    padding: 2px 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #666;
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.15s ease;
+}
+
+.postal-panel__close:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: #111;
+}
+
+/* .postal-panel__section (margen + separador entre secciones) ahora se estila desde el
+   componente compartido collapsible-section.css. */
+
+/* Los paneles flotan por encima de la toolbar: el contenido
+   NO se desplaza al abrir un panel. */
+
+@media (prefers-color-scheme: dark) {
+    /* (dark de la toolbar → editor-toolbar.css compartida) */
+
+    html:not(.force-light) .postal-panel {
+        background: linear-gradient(180deg, #1e2024, #181a1e);
+        border-right-color: rgba(255, 255, 255, 0.1);
+    }
+
+    html:not(.force-light) .postal-panel__title {
+        color: #e8e8e8;
+    }
+
+    html:not(.force-light) .postal-panel-section-title {
+        color: #e8e8e8;
+    }
+
+    html:not(.force-light) .postal-panel__header {
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+}
+
+/* (dark de la toolbar → editor-toolbar.css compartida) */
+
+.dark-mode .postal-panel {
+    background: linear-gradient(180deg, #1e2024, #181a1e);
+    border-right-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark-mode .postal-panel__title,
+.dark-mode .postal-panel-section-title {
+    color: #e8e8e8;
+}
+
+/*
+   MOBILE: toolbar becomes bottom bar at ≤1024px
+   */
+@media (max-width: 1024px) {
+    /* El colapso a bottom bar lo hace editor-toolbar.css (compartida); aquí solo
+       los ajustes propios de postal. */
+    body.postal-panel-open .edt-toolbar {
+        left: 0;
+    }
+
+    /* #btnLang NO se exime del reparto de la toolbar compartida (.edt-toolbar__btn
+       { flex: 1 1 0 }): los botones de la barra ocupan todos lo mismo — preferencia
+       de diseño. La vieja exención (flex: 0 0 auto) venía de cuando la
+       barra llevaba los 11 botones y la pill ESP/JAP (~42px) desbordaba a ~32px por
+       botón; desde la reorg móvil quedan 6 (~62px a 375px) y entra de sobra. */
+
+    /* Toast compartido (.edt-toast): subirlo sobre la bottom bar + full-width */
+    :root {
+        --edt-toast-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        --edt-toast-right: 12px;
+        --edt-toast-left: 12px;
+        --edt-toast-max-width: none;
+    }
+}
+
+@media (max-width: 728px) {
+    .postal-panel {
+        left: 0;
+        width: 100%;
+        max-height: none;
+        height: calc(100vh - 56px - env(safe-area-inset-bottom, 0px));
+        height: calc(100dvh - 56px - env(safe-area-inset-bottom, 0px));
+        top: 0;
+        border-radius: 0;
+        transform: translateY(0) translateX(-100%) scale(1);
+    }
+
+    .postal-panel.is-active,
+    .postal-panel.active {
+        transform: translateY(0) translateX(0) scale(1);
+    }
+}
+
+.topbar-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 180px;
+    background: white;
+    border-radius: 12px;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(0, 0, 0, 0.04);
+    padding: 6px;
+    z-index: 300;
+    overflow: hidden;
+}
+
+.topbar-dropdown-menu.open {
+    display: block;
+    animation: fadeInDropdown 0.18s ease-out;
+}
+
+@keyframes fadeInDropdown {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/*
+   DROPDOWN DE DISEÑO EN TOPBAR
+   */
+
+.design-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.design-item:hover {
+    background: #f1f3f5;
+}
+
+.design-item.active {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.design-item .number {
+    font-size: 11px;
+    font-weight: 600;
+    color: #868e96;
+    min-width: 20px;
+    text-align: right;
+}
+
+.design-item .emoji {
+    font-size: 18px;
+}
+
+.design-item .name {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/*
+   GRUPOS DE DISEÑOS
+   */
+
+.design-group {
+    margin-bottom: 4px;
+}
+
+.design-group-items {
+    display: none;
+    padding-left: 12px;
+    border-left: 2px solid #e9ecef;
+    margin-left: 16px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.design-group.expanded .design-group-items {
+    display: block;
+    animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        max-height: 0;
+    }
+    to {
+        opacity: 1;
+        max-height: 500px;
+    }
+}
+
+.design-group-items .design-item {
+    padding: 6px 10px;
+    margin: 2px 0;
+}
+
+.design-group-items .design-item .emoji {
+    font-size: 14px;
+}
+
+.design-group-items .design-item .name {
+    font-size: 12px;
+}
+
+/*
+   SUBGRUPOS DE DISEÑOS (NIVEL 3 EN DROPDOWN)
+   */
+
+.design-subgroup {
+    margin: 8px 0;
+    margin-left: 8px;
+    border-left: 2px solid #dee2e6;
+    padding-left: 8px;
+}
+
+.design-subgroup-items {
+    display: none;
+    padding-left: 10px;
+    border-left: 2px solid #f1f3f5;
+    margin-left: 12px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.design-subgroup.expanded .design-subgroup-items {
+    display: block;
+    animation: slideDown 0.2s ease-out;
+}
+
+.design-subgroup-items .design-item {
+    padding: 5px 8px;
+    margin: 2px 0;
+}
+
+.design-subgroup-items .design-item .emoji {
+    font-size: 13px;
+}
+
+.design-subgroup-items .design-item .name {
+    font-size: 11px;
+}
+
+/*
+   PANEL DE DISEÑO (mismo estilo que galería)
+   */
+
+.designs-dropdown {
+    display: none;
+    flex-direction: column;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    padding: 0;
+    width: 600px;
+    overflow-y: auto;
+    box-shadow: 8px 0 40px rgba(0, 0, 0, 0.15);
+    z-index: 150;
+    position: fixed;
+    left: 0;
+    top: 50px;
+    bottom: 0;
+    height: calc(100vh - 50px);
+}
+
+.designs-dropdown.active {
+    display: flex;
+}
+
+/* Animación solo cuando se abre por primera vez, no al cambiar de panel */
+.designs-dropdown.active:not(.no-animation) {
+    animation: slideInLeft 0.3s ease-out;
+}
+
+/* mobile-close-btn en escritorio se oculta vía display:none inline, en móvil se muestra */
+
+.designs-dropdown .btn {
+    white-space: nowrap;
+    padding: 10px 14px;
+    margin: 0;
+    text-align: left;
+    border: 2px solid #e8ecef;
+    border-radius: 10px;
+    width: 100%;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    overflow: visible;
+    display: flex;
+    align-items: center;
+    line-height: 1.2;
+}
+
+.designs-dropdown .btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(44, 44, 44, 0.05), transparent);
+    transition: width 0.3s ease;
+}
+
+.designs-dropdown .btn:hover::before {
+    width: 100%;
+}
+
+.designs-dropdown .btn:hover {
+    background: white;
+    border-color: #2c2c2c;
+    transform: translateX(6px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* Evitar translateX en botones pequeños de la sección Imagen */
+#designImagenSection .btn:hover,
+#designImagenSection .btn.active {
+    transform: none;
+}
+
+.designs-dropdown .btn.active {
+    background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+    color: white;
+    border-color: #2c2c2c;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(44, 44, 44, 0.3);
+    transform: translateX(4px);
+}
+
+/*
+   PANEL DE IMAGEN (selector de galería + controles SVG)
+   */
+
+.imagen-tab-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    background: white;
+    color: #4a5568;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.imagen-tab-btn:hover {
+    border-color: #667eea;
+    color: #667eea;
+    background: #f0f4ff;
+    transform: none;
+    box-shadow: none;
+}
+
+.imagen-tab-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.tpl-preview-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-sizing: border-box;
+    transform: none;
+}
+
+.tpl-preview-btn.visible {
+    display: flex;
+}
+
+/*
+   PANEL DE CONTROLES SVG (dentro del panel Imagen)
+   */
+
+.svg-controls-panel {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid #e8ecef;
+}
+
+#designImagenSection {
+    margin-top: 0;
+}
+
+.svg-control-row {
+    /* Compactado vertical: deja sitio al filtro de capa bajo Rotación */
+    margin-bottom: 8px;
+}
+
+.svg-control-row:last-child {
+    margin-bottom: 0;
+}
+
+.svg-control-header {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 3px;
+}
+
+.svg-control-header label,
+.svg-control-row label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.slider-value {
+    font-size: 12px;
+    font-weight: 700;
+    color: #555;
+    text-align: left;
+}
+
+/* Paréntesis alrededor del valor: "Opacidad (100%)" */
+.svg-control-header .slider-value::before {
+    content: '(';
+}
+
+.svg-control-header .slider-value::after {
+    content: ')';
+}
+
+.slider-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.slider-container input[type='range'] {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: #ddd;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.slider-container input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2c2c2c;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Botón − y + cuadrados, misma altura que reset */
+.adjust-btn {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 700;
+    color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.adjust-btn:hover {
+    background: #f1f3f5;
+    color: #495057;
+    border-color: #ced4da;
+}
+
+.reset-btn {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    color: #666;
+}
+
+.reset-btn:hover {
+    background: rgba(243, 156, 18, 0.1);
+    border-color: rgba(243, 156, 18, 0.4);
+    color: #d68910;
+}
+
+/*
+   FOOTER PANEL DISEÑO — Cancelar / Guardar
+   */
+.postal-panel__footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    border-top: 1px solid rgba(0, 0, 0, 0.07);
+    margin-top: 8px;
+}
+
+/* Botones de acción (Guardar/Cancelar/Restaurar/Traducir) → EXTRAÍDOS al compartido
+   components/core/styles/editor-actions.css (.edt-action + variantes, tokens en
+   editor-tokens.css; ambos linkados en postal-head.html). Aquí queda SOLO el layout
+   propio de postal (fila reset del panel Config). */
+
+/* Traducir todo + Restaurar todo — fila propia encima del footer (panel Config).
+   Dos botones al 50%: Traducir (izq, azul) + Restaurar (der, ámbar). */
+.postal-panel__reset-row {
+    padding: 12px 14px 0;
+    display: flex;
+    gap: 8px;
+}
+
+.postal-panel__reset-row .edt-action {
+    flex: 1;
+    min-width: 0;
+}
+
+.dark-mode .postal-panel__footer,
+html:not(.force-light) .postal-panel__footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+/* (Eliminado porque se movió al topbar) */
+
+.design-item .name {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Selector de diseño antiguo (mantener por compatibilidad) */
+
+.svg-controls-panel input[type='color'] {
+    width: 100%;
+    height: 36px;
+    border: 2px solid #e8ecef;
+    border-radius: 8px;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.svg-controls-panel input[type='color']:hover {
+    border-color: #2c2c2c;
+}
+
+.svg-controls-panel select {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 2px solid #e8ecef;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #2c3e50;
+}
+
+.svg-controls-panel select:hover {
+    border-color: #2c2c2c;
+}
+
+.svg-controls-panel select:focus {
+    outline: none;
+    border-color: #2c2c2c;
+    box-shadow: 0 0 0 3px rgba(44, 44, 44, 0.1);
+}
+
+/*
+   PANEL LATERAL DE GALERÍA DE DISEÑOS
+   */
+
+/* Galería: mismo panel flotante overlay que los demás (hereda de .postal-panel).
+   Aquí solo ajustamos el layout interno (columna con scroll global del panel).
+   Posición/visibilidad/animación las gestiona .postal-panel. */
+#designGalleryPanel {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden; /* Evita que el panel entero haga scroll */
+}
+
+/* Config y Textos (escritorio/tablet): header y pie FIJOS, centro scrolleable — igual que
+   Galería/Diseño. El wrapper .postal-panel__drag-body ya lo crea postal-panel-drag.js en
+   TODOS los tamaños; en móvil el bloque bottom-sheet ya activa este layout, así que aquí solo
+   lo activamos en >728px. Sin tocar HTML ni JS. */
+@media (min-width: 729px) {
+    #postal-panel-config,
+    #postal-panel-texto {
+        display: flex;
+        flex-direction: column;
+        overflow-y: hidden;
+        max-height: min(705px, 88vh);
+    }
+    #postal-panel-config > .postal-panel__header,
+    #postal-panel-config > .postal-panel__reset-row,
+    #postal-panel-config > .postal-panel__footer,
+    #postal-panel-texto > .postal-panel__header,
+    #postal-panel-texto > .postal-panel__footer {
+        flex-shrink: 0;
+    }
+    #postal-panel-config > .postal-panel__drag-body,
+    #postal-panel-texto > .postal-panel__drag-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+    }
+    #postal-panel-config > .postal-panel__drag-body::-webkit-scrollbar,
+    #postal-panel-texto > .postal-panel__drag-body::-webkit-scrollbar {
+        width: 6px;
+    }
+    #postal-panel-config > .postal-panel__drag-body::-webkit-scrollbar-thumb,
+    #postal-panel-texto > .postal-panel__drag-body::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+    }
+}
+
+.postal-panel .gallery-scrollable-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin; /* Firefox */
+}
+.postal-panel .gallery-scrollable-area::-webkit-scrollbar {
+    width: 6px;
+}
+.postal-panel .gallery-scrollable-area::-webkit-scrollbar-track {
+    background: transparent;
+}
+.postal-panel .gallery-scrollable-area::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+/* (Regla de margen de sección eliminada porque el panel ya tiene padding) */
+
+/* La animación la lleva la transition de .postal-panel */
+#designGalleryPanel.active:not(.no-animation) {
+    animation: none;
+}
+
+/* Barra de capas en la galería: misma estructura que el gestor de capas del panel Diseño */
+
+.layer-actions-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Asegurar que los números de diseño nunca superan el sticky header */
+.gallery-item-number {
+    z-index: 1 !important;
+}
+
+/* Barra de herramientas de galería (1, 2, flechas, nombre)
+   Oculta: redundante con los controles del topbar principal */
+
+.design-gallery-content {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.gallery-group {
+    margin-bottom: 16px;
+}
+
+.gallery-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #e8ecef;
+}
+
+.gallery-group-header:hover {
+    background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+    border-color: #dee2e6;
+}
+
+.gallery-group-header .emoji {
+    font-size: 18px;
+}
+
+.gallery-group-header .name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #495057;
+    flex-grow: 1;
+}
+
+.gallery-group-header .count {
+    font-size: 12px;
+    color: #868e96;
+    background: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.gallery-group-header .arrow {
+    font-size: 10px;
+    color: #868e96;
+    transition: transform 0.2s ease;
+}
+
+.gallery-group.expanded .gallery-group-header .arrow {
+    transform: rotate(90deg);
+}
+
+/* Grid de diseños - oculto por defecto */
+.gallery-grid {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-left: 8px;
+    border-left: 2px solid #e9ecef;
+    margin-left: 8px;
+    margin-bottom: 8px;
+}
+
+/* Solo mostrar el grid directo del grupo, NO los grids de subgrupos */
+.gallery-group.expanded > .gallery-group-content > .gallery-grid,
+.gallery-group.expanded > .gallery-group-content > .gallery-grid-direct {
+    display: grid;
+    animation: slideDownGallery 0.25s ease-out;
+}
+
+.gallery-group-content {
+    display: none;
+    margin-bottom: 8px;
+}
+
+.gallery-group.expanded .gallery-group-content {
+    display: block;
+    animation: slideDownGallery 0.25s ease-out;
+}
+
+/* Al RE-renderizar la galería (toggle favorito/oculto) NO re-animar las rejillas ya
+   expandidas: evita el parpadeo. generateDesignGallery pone la clase cuando NO es la
+   primera apertura. */
+#designGalleryContent.gallery-no-anim .gallery-group-content,
+#designGalleryContent.gallery-no-anim .gallery-grid,
+#designGalleryFavorites.gallery-no-anim .gallery-group-content,
+#designGalleryFavorites.gallery-no-anim .gallery-grid {
+    animation: none !important;
+}
+
+/*
+   PANEL "MIS POSTALES" (Roadmap #3): guardar / compartir por código.
+   El chrome del panel (topbar, botones, cuadrícula, tarjetas, textarea de código
+   y su dark mode) es el widget COMPARTIDO .edt-saved-* →
+   components/widgets/saved-panel/saved-panel.css (linkado en postal-head.html).
+   Aquí solo quedan los ajustes específicos de postal (alto del panel en
+   #postal-panel-guardados y el layout móvil de .postal-panel).
+   */
+
+.gallery-grid-direct {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.gallery-empty-state {
+    padding: 16px;
+    text-align: center;
+    color: #888;
+    font-size: 13px;
+    font-style: italic;
+    background: rgba(0, 0, 0, 0.02);
+    border-radius: 8px;
+    margin: 4px 8px 12px;
+    border: 1px dashed rgba(0, 0, 0, 0.1);
+}
+
+.dark-mode .gallery-empty-state {
+    color: #aaa;
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+/*
+   SUBGRUPOS EN LA GALERÍA (NIVEL 3)
+   */
+
+.gallery-subgroup {
+    margin-bottom: 12px;
+    margin-left: 8px;
+    border-left: 2px solid #dee2e6;
+    padding-left: 8px;
+}
+
+/* Grid dentro de subgrupos - SIEMPRE oculto por defecto */
+.gallery-subgroup > .gallery-grid {
+    display: none !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-left: 8px;
+    border-left: 2px solid #f1f3f5;
+    margin-left: 8px;
+}
+
+.gallery-subgroup.expanded > .gallery-grid {
+    display: grid !important;
+    animation: slideDownGallery 0.25s ease-out;
+}
+
+.gallery-subgroup-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #fafbfc 0%, #f1f3f5 100%);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #e8ecef;
+}
+
+.gallery-subgroup-header:hover {
+    background: linear-gradient(135deg, #f1f3f5 0%, #e9ecef 100%);
+    border-color: #dee2e6;
+}
+
+.gallery-subgroup-header .emoji {
+    font-size: 16px;
+}
+
+.gallery-subgroup-header .name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #5a6268;
+    flex-grow: 1;
+}
+
+.gallery-subgroup-header .count {
+    font-size: 11px;
+    color: #868e96;
+    background: white;
+    padding: 2px 6px;
+    border-radius: 8px;
+}
+
+.gallery-subgroup-header .arrow {
+    font-size: 9px;
+    color: #adb5bd;
+    transition: transform 0.2s ease;
+}
+
+.gallery-subgroup.expanded .gallery-subgroup-header .arrow {
+    transform: rotate(90deg);
+}
+
+@keyframes slideDownGallery {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.gallery-item {
+    position: relative;
+    aspect-ratio: 1 / 1.4;
+    background: white;
+    border: 2px solid #e8ecef;
+    border-radius: 12px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+}
+
+.gallery-item:hover {
+    border-color: var(--edt-btn-border-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(13, 27, 42, 0.15);
+}
+
+/* Diseño seleccionado: resaltado GRIS (tokens --edt-card-selected*), no azul */
+.gallery-item.active {
+    border-color: var(--edt-card-selected);
+    border-width: 3px;
+    box-shadow: 0 0 0 3px var(--edt-card-selected-ring);
+}
+
+/* Ajustar tamaño de botones para igualar el alto del input (34px) */
+.number-input-wrapper .adjust-btn,
+.number-input-wrapper .reset-btn {
+    width: 34px;
+    height: 34px;
+}
+
+.gallery-item-number {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    min-width: 20px;
+    height: 20px;
+    background: #2c3e50;
+    color: white;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 4px;
+    z-index: 2;
+}
+
+.gallery-item-preview {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: #fafbfc;
+    overflow: hidden;
+}
+
+.gallery-item-preview svg,
+.gallery-item-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.gallery-item-name {
+    padding: 6px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #495057;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: white;
+    border-top: 1px solid #f1f3f5;
+}
+
+/* Animaciones: `fadeIn` está definido en postal-base.css (duplicado eliminado, B1-07/08/09). */
+
+@media (max-width: 480px) {
+    .gallery-grid,
+    .gallery-grid-direct,
+    .gallery-subgroup .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .gallery-subgroup {
+        margin-left: 4px;
+        padding-left: 6px;
+    }
+
+    .gallery-subgroup-header {
+        padding: 6px 10px;
+    }
+
+    .gallery-subgroup-header .name {
+        font-size: 12px;
+    }
+}
+
+/*
+   FAVORITOS / OCULTOS (2.7)
+   */
+
+.gallery-item-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+}
+
+.gallery-item:hover .gallery-item-actions {
+    opacity: 1;
+}
+
+.gallery-fav-btn,
+.gallery-hide-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    transition:
+        background 0.15s,
+        transform 0.1s;
+    backdrop-filter: blur(4px);
+}
+
+.gallery-fav-btn {
+    background: rgba(255, 255, 255, 0.85);
+    color: #aaa;
+}
+.gallery-fav-btn.active {
+    background: #fff3cd;
+    color: #f59e0b;
+}
+.gallery-fav-btn:hover {
+    transform: scale(1.15);
+    color: #f59e0b;
+}
+
+.gallery-hide-btn {
+    background: rgba(255, 255, 255, 0.85);
+    color: #aaa;
+    font-size: 9px;
+}
+.gallery-hide-btn.active,
+.gallery-hide-btn:hover {
+    background: rgba(255, 235, 235, 0.9);
+    color: #e53e3e;
+}
+
+/* Translúcidos y no ocultos: es la única forma de des-ocultarlos */
+.gallery-item.is-hidden-design {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+}
+.gallery-item.is-hidden-design .gallery-hide-btn {
+    opacity: 1;
+    color: #e53e3e;
+}
+
+.gallery-group-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+.gallery-group-header:hover .gallery-group-actions,
+.gallery-subgroup-header:hover .gallery-group-actions {
+    opacity: 1;
+    pointer-events: auto;
+}
+.gallery-group-action-btn {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #bbb;
+    padding: 0;
+    line-height: 1;
+    transition:
+        background 0.15s,
+        color 0.15s,
+        transform 0.1s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.gallery-group-action-btn:hover {
+    transform: scale(1.18);
+}
+.gallery-group-action-btn.fav-btn.active {
+    background: #fff3cd;
+    color: #f59e0b;
+}
+.gallery-group-action-btn.fav-btn:hover {
+    color: #f59e0b;
+}
+.gallery-group-action-btn.hide-btn.active {
+    background: rgba(255, 235, 235, 0.95);
+    color: #e53e3e;
+}
+.gallery-group-action-btn.hide-btn:hover {
+    color: #e53e3e;
+}
+.dark-mode .gallery-group-action-btn,
+html:not(.force-light) .gallery-group-action-btn {
+    background: rgba(55, 55, 60, 0.9);
+    color: #666;
+}
+.dark-mode .gallery-group-action-btn.fav-btn.active,
+html:not(.force-light) .gallery-group-action-btn.fav-btn.active {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+.dark-mode .gallery-group-action-btn.hide-btn.active,
+html:not(.force-light) .gallery-group-action-btn.hide-btn.active {
+    background: rgba(231, 76, 60, 0.2);
+    color: #e74c3c;
+}
+
+/* Grupo Favoritos — cabecera en dorado suave */
+.gallery-group--favorites > .gallery-group-header {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), transparent);
+    border-left: 3px solid #f59e0b;
+}
+.gallery-group--favorites > .gallery-group-header .count {
+    background: #f59e0b;
+    color: #fff;
+}
+
+/* Grupo Diseños ocultos — cabecera en rojo suave, colapsado por defecto */
+.gallery-group--hidden > .gallery-group-header {
+    background: linear-gradient(90deg, rgba(231, 76, 60, 0.08), transparent);
+    border-left: 3px solid #e74c3c;
+}
+.gallery-group--hidden > .gallery-group-header .count {
+    background: #e74c3c;
+    color: #fff;
+}
+/* En ESTA sección se ven enteros, que es donde se recuperan */
+.gallery-group--hidden .gallery-item.is-hidden-design {
+    opacity: 1;
+    filter: none;
+}
+.gallery-group--hidden .gallery-item-actions {
+    opacity: 1;
+}
+.dark-mode .gallery-group--hidden > .gallery-group-header,
+html:not(.force-light) .gallery-group--hidden > .gallery-group-header {
+    background: linear-gradient(90deg, rgba(231, 76, 60, 0.15), transparent);
+}
+
+/*
+   STEPPERS NUMÉRICOS (− valor + ↺) — Config / Textos (base, todas resoluciones)
+   */
+/* .number-input-wrapper (wrapper del stepper) ahora se estila desde el componente
+   compartido components/widgets/stepper-field/stepper-field.css. Enlazado en postal-head.html. Los botones siguen siendo .adjust-btn de postal. */
+
+/*
+   ACORDEÓN DE SECCIONES — Config / Textos
+   */
+.postal-acc__header {
+    cursor: pointer;
+    user-select: none;
+    gap: 8px;
+    border-radius: 6px;
+    padding: 3px 4px;
+    margin: 0 -4px 8px;
+    transition: background 0.15s ease;
+}
+.postal-acc__header:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+.postal-acc__header .postal-panel-section-title {
+    flex: 1;
+}
+/* .postal-acc__chevron (base + rotación) ahora se estila desde el componente compartido
+   collapsible-section.css. */
+.postal-panel__section.is-collapsed > :not(.postal-panel-header) {
+    display: none !important;
+}
+.postal-panel__section.is-collapsed {
+    margin-bottom: 0;
+}
+
+/* Colapsado compacto: reducir el padding vertical de la sección y quitar el margen bajo el
+   título — antes quedaba mucho hueco vacío bajo la cabecera al colapsar (Capas, Tamaño y
+   Tipografía, Colores de Texto, Líneas Decorativas…). Solo afecta al estado colapsado. */
+.postal-panel .svg-controls-panel.postal-panel__section.is-collapsed {
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+.postal-panel__section.is-collapsed > .postal-panel-header {
+    margin-bottom: 0;
+}
+
+.dark-mode .postal-acc__header:hover,
+html:not(.force-light) .postal-acc__header:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/*
+   PLANTILLAS PREDEFINIDAS — usa .gallery-group-header nativo; solo ajuste interno
+   */
+/* Los botones de preview (confirmar/cancelar plantilla): no dejar hueco cuando están ocultos */
+#designTemplatesAccordion .postal-panel-header {
+    margin-bottom: 0;
+    min-height: 0;
+    justify-content: flex-end;
+}
+
+/* Mismo ancho que Config/Textos (solo desktop; en móvil sigue el bottom-sheet) */
+.layer-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    margin-top: 2px;
+}
+.layer-nav-row .design-current-display {
+    flex: 1;
+    min-width: 0;
+}
+
+.gallery-group-header {
+    padding: 7px 10px;
+    background: rgba(0, 0, 0, 0.035);
+    border-color: rgba(0, 0, 0, 0.06);
+}
+.gallery-group-header:hover {
+    background: rgba(0, 0, 0, 0.06);
+}
+.gallery-group-header .emoji {
+    font-size: 15px;
+}
+.gallery-group-header .name {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.gallery-group-header .count {
+    font-size: 10.5px;
+}
+
+/* Padding eliminado para igualar ancho con Favoritos y Plantillas */
+.gallery-grid,
+.gallery-grid-direct,
+.gallery-subgroup > .gallery-grid {
+    gap: 6px;
+}
+.gallery-item-name {
+    font-size: 9.5px;
+    padding: 5px 6px;
+}
+
+/* Dark mode: cabeceras de grupo planas coherentes */
+.dark-mode .gallery-group-header,
+html:not(.force-light) .gallery-group-header {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+.dark-mode .gallery-group-header:hover,
+html:not(.force-light) .gallery-group-header:hover {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+@media (max-width: 728px) {
+    .postal-panel {
+        left: 0;
+        right: 0;
+        width: 100%;
+        top: auto;
+        bottom: 0;
+        height: auto;
+        max-height: 55vh;
+        max-height: 55dvh;
+        border-radius: 16px 16px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        box-shadow: 0 -12px 32px rgba(13, 27, 42, 0.2);
+        /* Apertura: subida CORTA + fade (opacity/visibility transicionan en el panel
+           base). Con translateY(115%) el sheet entraba desde fuera de pantalla cruzando
+           POR ENCIMA de la bottom bar. */
+        transform: translateY(18px);
+        /* Sin padding inferior visual: el footer va pinned a sangre. La safe-area
+           protege a los paneles SIN footer (el footer la re-absorbe con margin). */
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        /* Columna flex: handle + cabecera fijos arriba, cuerpo scrolleable en medio,
+           footer Guardar/Cancelar fijo abajo (postal-panel-drag.js reestructura el DOM).
+           overflow oculto en el panel: quien scrollea es .postal-panel__drag-body. */
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .postal-panel.is-active,
+    .postal-panel.active {
+        transform: translateY(0);
+    }
+
+    /* ── Handle de arrastre (Parte A)
+       Barra superior AGARRABLE: baja/sube el panel para asomarse a la postal.
+       El área táctil es alta (≥24px) aunque la barra visual sea fina. */
+    .postal-panel__drag-handle {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 26px;
+        padding: 8px 0 6px;
+        margin: 0 0 2px;
+        cursor: grab;
+        /* El navegador NO debe quedarse el gesto (scroll) → lo maneja el JS. */
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+    }
+
+    .postal-panel__drag-handle.is-grabbing {
+        cursor: grabbing;
+    }
+
+    .postal-panel__drag-handle-bar {
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(13, 27, 42, 0.22);
+        transition: background 0.15s ease;
+    }
+
+    .postal-panel__drag-handle:active .postal-panel__drag-handle-bar,
+    .postal-panel__drag-handle.is-grabbing .postal-panel__drag-handle-bar {
+        background: rgba(13, 27, 42, 0.38);
+    }
+
+    /* Cabecera con título: FUERA en móvil. La topbar de
+       Mis Postales (Compartir/Añadir, funcional) sí queda, fija arriba. */
+    .postal-panel > .postal-panel__header {
+        display: none;
+    }
+    .postal-panel > .edt-saved-topbar {
+        flex-shrink: 0;
+    }
+
+    /* Cuerpo scrolleable (lo crea postal-panel-drag.js en paneles de flujo plano:
+       Config/Textos/Diseño/Más). Es el ÚNICO scroller de esos paneles. */
+    .postal-panel__drag-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Paneles que ya traen su scroller propio (Galería/Plantillas/Mis Postales): en la
+       columna flex necesitan min-height:0 para poder encoger y scrollear su contenido
+       sin empujar el footer fuera. Sus reglas base ya ponen flex:1 + overflow. */
+    .postal-panel > .gallery-scrollable-area,
+    .postal-panel > .postal-panel__body,
+    .postal-panel > .edt-saved-grid {
+        min-height: 0;
+    }
+
+    /* Footer Guardar/Cancelar + fila "Restaurar todo": SIEMPRE visibles (Parte B).
+       Pinned abajo por el flex (flex-shrink:0); el fondo sólido tapa el borde. */
+    .postal-panel > .postal-panel__footer,
+    .postal-panel > .postal-panel__reset-row {
+        flex-shrink: 0;
+    }
+
+    .postal-panel > .postal-panel__footer {
+        margin-left: -12px;
+        margin-right: -12px;
+        /* A sangre también por abajo: absorbe la safe-area del panel y deja los
+           botones por encima del home indicator (el sheet ancla a bottom:0). */
+        margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        background: #f6f9fc;
+    }
+
+    /* El ::before decorativo (barra vieja no funcional) se sustituye por el handle
+       real inyectado — ocultarlo para no duplicar barras. */
+    .postal-panel::before {
+        display: none;
+    }
+
+    .dark-mode .postal-panel__drag-handle-bar {
+        background: rgba(255, 255, 255, 0.26);
+    }
+
+    .dark-mode .postal-panel__drag-handle:active .postal-panel__drag-handle-bar,
+    .dark-mode .postal-panel__drag-handle.is-grabbing .postal-panel__drag-handle-bar {
+        background: rgba(255, 255, 255, 0.42);
+    }
+
+    .dark-mode .postal-panel > .postal-panel__footer {
+        background: #181a1e;
+    }
+}
+
+@media (max-width: 728px) and (prefers-color-scheme: dark) {
+    html:not(.force-light) .postal-panel__drag-handle-bar {
+        background: rgba(255, 255, 255, 0.26);
+    }
+
+    html:not(.force-light) .postal-panel__drag-handle:active .postal-panel__drag-handle-bar,
+    html:not(.force-light) .postal-panel__drag-handle.is-grabbing .postal-panel__drag-handle-bar {
+        background: rgba(255, 255, 255, 0.42);
+    }
+
+    html:not(.force-light) .postal-panel > .postal-panel__footer {
+        background: #181a1e;
+    }
+}
+
+/*
+   Sprint M3 (1.3): toolbar móvil con 7 slots + sheet "⋯ Más".
+   En ≤728px se agrupan Idioma/Config/Mis Postales/Rehacer en el sheet Más y los 7
+   botones restantes recuperan el label (10 iconos sin texto eran indistinguibles).
+   En desktop/tablet el botón Más no existe y la pill no cambia.
+   */
+#btnMas {
+    display: none;
+}
+
+/* Solo-escritorio: atenuadas, y al tocarlas avisan por toast en vez de no hacer nada */
+.postal-mas__row--desktop-only {
+    opacity: 0.55;
+}
+
+@media (max-width: 728px) {
+    #btnMas {
+        display: flex;
+    }
+
+    /* Reorg móvil: estos botones se mueven al menú "Más"; la barra queda con
+       Idioma · Galería · Plantillas · Deshacer · Rehacer · Más. */
+    #btnConfig,
+    #btnTextos,
+    #btnImagen,
+    #btnGuardados,
+    #btnExport {
+        display: none;
+    }
+
+    /* "Restaurar todo" en móvil vive en el menú "Más" (no en el pie del panel Config). */
+    .postal-panel__reset-row {
+        display: none;
+    }
+
+    /* (labels bajo el icono ≤728px → editor-toolbar.css compartida) */
+
+    /* Japonés: los kanji/kana son más anchos y "テンプレート" se truncaba con
+       elipsis. setLanguage refleja el idioma en <html lang>. */
+    :lang(ja) .edt-toolbar__label {
+        font-size: 8px;
+        letter-spacing: -0.3px;
+    }
+
+    .postal-mas__list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 2px 2px 14px;
+    }
+
+    .postal-mas__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding: 10px 14px;
+        border: 1px solid rgba(13, 27, 42, 0.14);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.75);
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        cursor: pointer;
+        text-align: left;
+    }
+
+    .postal-mas__row i {
+        font-size: 18px;
+        width: 22px;
+        text-align: center;
+        color: #555;
+    }
+
+    .postal-mas__row[disabled] {
+        opacity: 0.4;
+    }
+
+    .dark-mode .postal-mas__row {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #ddd;
+    }
+
+    .dark-mode .postal-mas__row i {
+        color: #bbb;
+    }
+}
+
+@media (max-width: 728px) and (prefers-color-scheme: dark) {
+    html:not(.force-light) .postal-mas__row {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #ddd;
+    }
+
+    html:not(.force-light) .postal-mas__row i {
+        color: #bbb;
+    }
+}
